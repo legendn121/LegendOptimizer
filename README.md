@@ -30,7 +30,7 @@ Windows may show "Windows protected your PC" because the app is new and not sign
 
 ## Build it yourself
 
-Needs Go 1.22 or newer.
+Needs Go 1.24 or newer.
 
 ```
 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o "Legend Optimizer.exe" .
