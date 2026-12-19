@@ -240,8 +240,12 @@ function clearSel() { S.sel.t.clear(); S.sel.s.clear(); S.sel.v.clear(); S.prese
 
 /* ---------- Apps */
 async function loadApps() {
-  try { S.apps = await api('/api/apps'); } catch { return; }
-  if (S.page === 'apps') render();
+  let next; try { next = await api('/api/apps'); } catch { return; }
+  const key = JSON.stringify(next);
+  const changed = key !== S.appsKey;
+  S.apps = next; S.appsKey = key;
+  // only redraw when something changed, so clicks are not eaten mid-redraw
+  if (S.page === 'apps' && changed) render();
   clearTimeout(S.appTimer);
   if (S.page === 'apps' && (S.apps.checking || (S.apps.job && S.apps.job.running))) S.appTimer = setTimeout(loadApps, 1500);
 }
