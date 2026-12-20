@@ -118,6 +118,13 @@ func (s *Server) routes() http.Handler {
 		static.ServeHTTP(w, r)
 	})
 	mux.HandleFunc("/api/state", s.api("GET", false, s.hState))
+	mux.HandleFunc("/api/prefs", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == "POST" {
+			s.api("POST", true, s.hPrefsSet)(w, r)
+			return
+		}
+		s.api("GET", false, s.hPrefsGet)(w, r)
+	})
 	mux.HandleFunc("/api/scan", s.api("POST", true, s.hScan))
 	mux.HandleFunc("/api/apply", s.api("POST", true, s.hApply))
 	mux.HandleFunc("/api/undo", s.api("POST", true, s.hUndo))

@@ -61,9 +61,19 @@ function icon(name, cls) {
 }
 
 /* ---------- state */
+// Choices are saved by the app (the page address changes every launch, and
+// browser storage with it). PREFS holds what was loaded at start.
+let PREFS = {};
 const store = {
-  get(k, d) { try { const v = localStorage.getItem('lo.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { localStorage.setItem('lo.' + k, JSON.stringify(v)); } catch { /* storage can be unavailable */ } },
+  get(k, d) {
+    if (k in PREFS) return PREFS[k];
+    try { const v = localStorage.getItem('lo.' + k); return v === null ? d : JSON.parse(v); } catch { return d; }
+  },
+  set(k, v) {
+    PREFS[k] = v;
+    try { localStorage.setItem('lo.' + k, JSON.stringify(v)); } catch { /* storage can be unavailable */ }
+    fetch('/api/prefs', { method: 'POST', headers: { 'X-PCOpt': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ [k]: v }) }).catch(() => {});
+  },
 };
 const S = {
   data: null, page: 'overview',
@@ -1041,7 +1051,19 @@ function setTheme(light) {
 function initFeel() {}
 
 /* ---------- start */
-function init() {
+function themeDialog() {
+  openDlg(h('div', { class: 'dlg' },
+    h('div', { class: 'dlg-head' }, h('h2', { text: 'Theme' }), h('p', { text: 'Pick the look you like. It is saved for next time.' })),
+    h('div', { class: 'dlg-body' }, Themes.picker()),
+    h('div', { class: 'dlg-foot' }, h('span', { class: 'note' }), h('button', { class: 'key primary', onclick: closeDlg }, 'Done'))));
+}
+
+async function init() {
+  try { PREFS = await api('/api/prefs'); } catch { PREFS = {}; }
+  S.target = store.get('target', S.target);
+  Themes.init(() => PREFS.theme, t => store.set('theme', t));
+  const foot = $('.rail-foot');
+  if (foot) foot.prepend(h('button', { class: 'rail-theme', onclick: themeDialog }, h('i'), 'Theme'));
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   setAnim(!reduce);
   setTheme(false);

@@ -6,7 +6,9 @@ Made by Legend (LegendN121121@gmail.com).
 
 ## Download
 
-Grab `Legend Optimizer.exe` from the [Releases](../../releases) page and double-click it. No installer. It opens in its own window.
+Grab **Legend Optimizer Setup.exe** from the [Releases](../../releases) page and run it. It installs just for you (no admin needed), adds shortcuts, and shows up in Windows Settings under Apps so you can remove it any time.
+
+If you'd rather not install anything, download **Legend Optimizer.exe** from the same page and just double-click it.
 
 ## What it does
 
@@ -28,6 +30,10 @@ Grab `Legend Optimizer.exe` from the [Releases](../../releases) page and double-
 
 Windows may show "Windows protected your PC" because the app is new and not signed. Click "More info", then "Run anyway". The full code is right here if you want to check it first.
 
+## Themes
+
+Six looks (Dark, Light, Black, Slate, Mocha and Forest) and eight accent colours. Click Theme at the bottom of the sidebar.
+
 ## Build it yourself
 
 Needs Go 1.24 or newer.
@@ -35,6 +41,8 @@ Needs Go 1.24 or newer.
 ```
 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o "Legend Optimizer.exe" .
 ```
+
+The installer lives in `setup/`. It embeds the built app, so build the app first. `setup/build_all.py` shows the full steps used for the releases.
 
 Run `go run . --no-window` on any system to try the interface with demo data.
 

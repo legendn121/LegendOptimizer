@@ -1,8 +1,8 @@
 1 ICON "app.ico"
 1 24 "app.manifest"
 1 VERSIONINFO
-FILEVERSION 3,0,0,0
-PRODUCTVERSION 3,0,0,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 FILEFLAGSMASK 0x3fL
 FILEFLAGS 0x0L
 FILEOS 0x40004L
@@ -13,13 +13,14 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "CompanyName", "Legend Optimizer"
+      VALUE "CompanyName", "Legend"
       VALUE "FileDescription", "Legend Optimizer"
-      VALUE "FileVersion", "3.0.0.0"
+      VALUE "FileVersion", "1.1.0.0"
       VALUE "InternalName", "Legend-Optimizer"
+      VALUE "LegalCopyright", "Copyright (c) 2026 Legend, MIT License"
       VALUE "OriginalFilename", "Legend Optimizer.exe"
       VALUE "ProductName", "Legend Optimizer"
-      VALUE "ProductVersion", "3.0.0.0"
+      VALUE "ProductVersion", "1.1.0.0"
     END
   END
   BLOCK "VarFileInfo"

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Setup</title>
+<link rel="stylesheet" href="setup.css">
+</head>
+<body>
+<header class="head">
+  <img src="icon.png" alt="" class="logo">
+  <div>
+    <h1 id="title">Setup</h1>
+    <p id="sub" class="muted"></p>
+  </div>
+</header>
+
+<main>
+  <!-- 1. Welcome -->
+  <section id="s-welcome" class="step">
+    <p class="lead" id="blurb"></p>
+    <ul class="facts">
+      <li>Installs just for you. No admin needed.</li>
+      <li>Shows up in Windows Settings under Apps, so you can remove it any time.</li>
+      <li>Free and open source. Made by Legend.</li>
+    </ul>
+  </section>
+
+  <!-- 2. Options -->
+  <section id="s-options" class="step" hidden>
+    <div id="profilesBox" hidden>
+      <h2>Profiles</h2>
+      <label class="choice">
+        <input type="radio" name="profiles" value="ready" checked>
+        <span><b>Ready-made profiles</b><small>Minecraft, Poetry, Gaming, Studying, Live on TikTok and more, ready to use.</small></span>
+      </label>
+      <label class="check sub-check" id="launchersRow">
+        <input type="checkbox" id="launchers" checked>
+        <span>Also add Prism Launcher, Modrinth and CurseForge profiles that switch on by themselves</span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="profiles" value="empty">
+        <span><b>Start empty</b><small>One blank profile. You set everything up yourself.</small></span>
+      </label>
+      <div class="warn" id="emptyWarn" hidden>
+        <b>Heads up</b>
+        <span>Without the ready-made profiles, nothing shows on Discord until you make your own, and you'd have to build every profile from scratch. You can't bring the ready-made ones back later without reinstalling.</span>
+      </div>
+    </div>
+    <p class="kept" id="keptNote" hidden>Your profiles from before are kept.</p>
+
+    <h2 id="shortHead">Shortcuts</h2>
+    <label class="check"><input type="checkbox" id="desktop" checked><span>Desktop shortcut</span></label>
+    <label class="check"><input type="checkbox" id="startMenu" checked><span>Start menu shortcut</span></label>
+    <label class="check" id="startupRow" hidden><input type="checkbox" id="startup"><span>Start with Windows and show my last status in the background</span></label>
+
+    <h2>Install folder</h2>
+    <input type="text" id="dir" spellcheck="false">
+    <p class="muted small" id="closeNote"></p>
+  </section>
+
+  <!-- 3. Installing -->
+  <section id="s-progress" class="step" hidden>
+    <ol id="steps" class="progress"></ol>
+    <div class="err" id="err" hidden></div>
+  </section>
+
+  <!-- 4. Done -->
+  <section id="s-done" class="step" hidden>
+    <div class="done-mark" aria-hidden="true"></div>
+    <p class="lead" id="doneText"></p>
+    <label class="check"><input type="checkbox" id="launch" checked><span id="launchText">Open it now</span></label>
+  </section>
+</main>
+
+<footer class="foot">
+  <span class="muted small" id="ver"></span>
+  <span class="spacer"></span>
+  <button id="back" hidden>Back</button>
+  <button id="next" class="primary">Next</button>
+</footer>
+<script src="setup.js"></script>
+</body>
+</html>
