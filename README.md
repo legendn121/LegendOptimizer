@@ -1,6 +1,6 @@
 # Legend Optimizer
 
-A free tune-up tool for Windows 11, with a blocky Minecraft-style look. It shows what is using your memory, lets you switch off background stuff you don't need, and installs your apps in one click.
+A free tune-up tool for Windows 11 that looks and feels like part of Windows. It shows what is using your memory, lets you switch off background stuff you don't need, and installs your apps in one click.
 
 Made by Legend (LegendN121121@gmail.com).
 
@@ -40,4 +40,4 @@ Run `go run . --no-window` on any system to try the interface with demo data.
 
 ## License
 
-MIT. The Outfit font is under the SIL Open Font License.
+MIT.

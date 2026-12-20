@@ -129,7 +129,7 @@ const pages = [
   { id: 'processes', label: 'Processes', sub: 'Everything running right now, grouped by program.' },
   { id: 'health', label: 'Health', sub: 'Live readings from your CPU, GPU, memory and drives.' },
   { id: 'updates', label: 'Updates', sub: 'What Windows Update changed, and what costs performance on this PC.' },
-  { id: 'apps', label: 'Apps', sub: 'Tick the apps you want and install them in one go, straight from their official sources.' },
+  { id: 'apps', label: 'Apps', sub: 'Tick the apps you want and install them in one go.' },
   { id: 'tools', label: 'Tools', sub: 'DNS, blocked websites, repair tools and Windows panels.' },
   { id: 'undo', label: 'Undo and log', sub: 'Every change is recorded first, so it can be put back.' },
 ];
@@ -316,56 +316,14 @@ function render(enter) {
 const catColors = { windows: 'var(--c-win)', system: 'var(--c-sys)', apps: 'var(--c-app)', web: 'var(--c-web)' };
 
 function dimm(d) {
-  const W = 880, H = 214, total = d.totalMb, used = d.usedMb;
-  const chipsN = 8, cx0 = 46, cw = 86, gap = 13, cy = 46, ch = 96;
+  // a plain stacked bar: what is using memory, plus a line for the target
+  const total = d.totalMb;
   const segs = [['windows', d.cats.windows], ['system', d.cats.system], ['apps', d.cats.apps], ['web', d.cats.web]];
-  const svg = s('svg', { class: 'dimm', viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Memory module: ${gb(used)} of ${gb(total)} GB in use` });
-  const defs = s('defs', null,
-    s('linearGradient', { id: 'pcb', x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#173a2c' }), s('stop', { offset: 1, 'stop-color': '#0d2a1f' })),
-    s('linearGradient', { id: 'chip', x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#2a2f36' }), s('stop', { offset: 1, 'stop-color': '#14171b' })),
-    s('linearGradient', { id: 'gold', x1: 0, y1: 0, x2: 0, y2: 1 }, s('stop', { offset: 0, 'stop-color': '#f5d27a' }), s('stop', { offset: 1, 'stop-color': '#b8862b' })),
-    s('filter', { id: 'glow', x: '-20%', y: '-20%', width: '140%', height: '140%' }, s('feGaussianBlur', { stdDeviation: 3, result: 'b' }), s('feMerge', null, s('feMergeNode', { in: 'b' }), s('feMergeNode', { in: 'SourceGraphic' }))));
-  svg.append(defs);
-  // board with the DDR4 key notch
-  svg.append(s('path', { d: `M14 18 h${W - 28} a8 8 0 0 1 8 8 v${H - 70} h-${W / 2 - 40} v10 a6 6 0 0 1 -12 0 v-10 H6 v-${H - 70} a8 8 0 0 1 8 -8z`, fill: 'url(#pcb)', stroke: '#2b5a45', 'stroke-width': 1 }));
-  for (let i = 0; i < 14; i++) svg.append(s('rect', { x: 20 + i * 61, y: 152, width: 46, height: 3, rx: 1.5, fill: '#1f4a39' }));
-  // gold contacts
-  for (let x = 16; x < W - 16; x += 7.2) {
-    if (Math.abs(x - W / 2 + 6) < 9) continue;
-    svg.append(s('rect', { x, y: H - 52 + 18, width: 4.6, height: 26, rx: 1, fill: 'url(#gold)' }));
-  }
-  // label sticker
-  const mods = (S.health && S.health.modules) || [];
-  const speed = mods.length && mods[0].configured ? mods[0].configured : 0;
-  svg.append(s('rect', { x: W - 214, y: 24, width: 180, height: 16, rx: 3, fill: '#e9ecef', opacity: .9 }));
-  svg.append(s('text', { x: W - 206, y: 36, fill: '#1b2027', 'font-family': 'Bahnschrift, sans-serif', 'font-size': 10.5, 'font-weight': 600 },
-    `LEGEND ${Math.round(total / 1024)}GB${speed ? ' DDR4-' + speed : ''}`));
-  // chips, each a slice of the memory
-  const per = total / chipsN;
-  for (let i = 0; i < chipsN; i++) {
-    const x = cx0 + i * (cw + gap);
-    svg.append(s('rect', { x, y: cy, width: cw, height: ch, rx: 4, fill: 'url(#chip)', stroke: '#363c45' }));
-    for (let p = 0; p < 6; p++) {
-      svg.append(s('rect', { x: x - 3, y: cy + 10 + p * 14, width: 3, height: 6, fill: '#8d939b' }));
-      svg.append(s('rect', { x: x + cw, y: cy + 10 + p * 14, width: 3, height: 6, fill: '#8d939b' }));
-    }
-    const lo = i * per, hi = lo + per;
-    let acc = 0;
-    const g = s('g', { class: 'chipfill', style: `animation-delay:${80 + i * 70}ms` });
-    for (const [k, mb] of segs) {
-      const a = Math.max(lo, acc), b = Math.min(hi, acc + mb);
-      if (b > a) g.append(s('rect', { x: x + 4 + (a - lo) / per * (cw - 8), y: cy + 6, width: (b - a) / per * (cw - 8), height: ch - 12, rx: 2, fill: catColors[k], opacity: .92 }));
-      acc += mb;
-    }
-    svg.append(g);
-    svg.append(s('text', { x: x + cw / 2, y: cy + ch - 10, fill: 'rgba(255,255,255,.35)', 'text-anchor': 'middle', 'font-family': 'Bahnschrift, sans-serif', 'font-size': 9 }, 'D4 ' + Math.round(per / 1024 * 8) + 'Gb'));
-  }
-  // target marker across the chip row
-  const tx = cx0 + Math.min(1, S.target * 1024 / total) * (chipsN * (cw + gap) - gap);
-  svg.append(s('g', { class: 'target', id: 'dimm-target', style: `transform: translateX(${tx}px)` },
-    s('line', { x1: 0, y1: cy - 14, x2: 0, y2: cy + ch + 10 }),
-    s('text', { x: 6, y: cy - 18 }, 'Target ' + S.target + ' GB')));
-  return svg;
+  const bar = h('div', { class: 'usage', role: 'img', 'aria-label': `${gb(d.usedMb)} of ${gb(total)} GB in use` },
+    segs.filter(([, mb]) => mb > 0).map(([k, mb]) => h('span', { class: 'seg-' + k, style: { width: (mb / total * 100).toFixed(2) + '%', background: catColors[k] }, title: fmtMB(mb) })));
+  const tp = Math.min(100, S.target * 1024 / total * 100);
+  bar.append(h('i', { class: 'usage-target', style: { left: tp + '%' } }, h('em', { text: 'Target ' + S.target + ' GB' })));
+  return bar;
 }
 
 function defaultClose(name) { return /claude|brave|discord|spotify|obs|javaw|minecraft|tiktok|veadotube|steam|epic|chrome|msedge$|whatsapp|prism|sharex|roblox/i.test(name); }
@@ -404,7 +362,7 @@ function pOverview() {
         h('span', null, h('i', { style: { background: 'var(--c-web)' } }), 'Web views', h('b', { text: fmtMB(d.cats.web) })),
         h('span', null, h('i', { style: { background: 'var(--well)' } }), 'Free', h('b', { text: fmtMB(d.totalMb - d.usedMb) })))),
     h('div', { class: 'panel target-box' },
-      h('div', { class: 't-label', text: 'YOUR TARGET' }),
+      h('div', { class: 't-label', text: 'Your target' }),
       h('div', { class: 'target-input' }, tInput, h('span', { class: 'muted', text: 'GB idle' })),
       verdict,
       h('p', { class: 'muted', style: { margin: 0, fontSize: '13px' }, text: 'Idle means after a restart with only your background apps open.' }),
@@ -648,32 +606,18 @@ function pProcesses() {
 
 /* ---------- Health */
 function gauge(key, title, max, unit, color) {
-  const R = 96, C = Math.PI * R;
-  const arc = s('path', { d: 'M24 120 A96 96 0 0 1 216 120', fill: 'none', stroke: color, 'stroke-width': 14, 'stroke-linecap': 'round', class: 'arcv', 'stroke-dasharray': C, 'stroke-dashoffset': C });
-  const needle = s('g', { class: 'needle', style: 'transform: rotate(-90deg)' },
-    s('path', { d: 'M117 120 L120 34 L123 120 Z', fill: 'var(--ink)' }), s('circle', { cx: 120, cy: 120, r: 9, fill: 'var(--panel-hi)', stroke: 'var(--ink-3)', 'stroke-width': 2 }));
-  const ticks = s('g', null);
-  for (let i = 0; i <= 10; i++) {
-    const a = Math.PI - i / 10 * Math.PI;
-    const r1 = 76, r2 = i % 5 === 0 ? 64 : 70;
-    ticks.append(s('line', { x1: 120 + r1 * Math.cos(a), y1: 120 - r1 * Math.sin(a), x2: 120 + r2 * Math.cos(a), y2: 120 - r2 * Math.sin(a), stroke: 'var(--ink-3)', 'stroke-width': i % 5 === 0 ? 2 : 1 }));
-  }
-  const svg = s('svg', { viewBox: '0 0 240 136' },
-    s('path', { d: 'M24 120 A96 96 0 0 1 216 120', fill: 'none', stroke: 'var(--well)', 'stroke-width': 14, 'stroke-linecap': 'round' }), arc, ticks, needle,
-    s('text', { x: 24, y: 134, fill: 'var(--ink-3)', 'font-size': 11, 'text-anchor': 'middle', 'font-family': 'Bahnschrift, sans-serif' }, '0'),
-    s('text', { x: 216, y: 134, fill: 'var(--ink-3)', 'font-size': 11, 'text-anchor': 'middle', 'font-family': 'Bahnschrift, sans-serif' }, String(max)));
+  const fill = h('span', { style: { background: color } });
   const val = h('div', { class: 'g-val', text: '...' });
   const cap = h('div', { class: 'g-cap', text: ' ' });
-  S.hRefs[key] = { arc, needle, val, cap, C, max, unit };
-  return h('div', { class: 'panel gauge' }, h('div', { class: 'g-title', text: title }), svg, val, cap);
+  S.hRefs[key] = { fill, val, cap, max, unit };
+  return h('div', { class: 'panel gauge' }, h('div', { class: 'g-title', text: title }), val, h('div', { class: 'g-bar' }, fill), cap);
 }
 function setGauge(key, v, text, caption) {
   const g = S.hRefs && S.hRefs[key];
   if (!g) return;
   const known = v !== null && v >= 0;
   const p = known ? Math.max(0, Math.min(1, v / g.max)) : 0;
-  g.arc.setAttribute('stroke-dashoffset', String(g.C * (1 - p)));
-  g.needle.style.transform = `rotate(${-90 + p * 180}deg)`;
+  g.fill.style.width = (p * 100).toFixed(1) + '%';
   g.val.textContent = known ? text : 'n/a';
   g.cap.textContent = caption || '';
 }
@@ -688,9 +632,9 @@ function pHealth() {
   S.hRefs = {};
   const page = h('div', { class: 'page' },
     h('div', { class: 'gauges' },
-      gauge('cpu', 'CPU LOAD', 100, '%', 'var(--lapis)'),
-      gauge('gpu', 'GPU TEMPERATURE', 100, '°C', 'var(--amber)'),
-      gauge('ram', 'MEMORY IN USE', 100, '%', 'var(--teal)')),
+      gauge('cpu', 'CPU load', 100, '%', 'var(--lapis)'),
+      gauge('gpu', 'GPU temperature', 100, '°C', 'var(--amber)'),
+      gauge('ram', 'Memory in use', 100, '%', 'var(--teal)')),
     h('div', { id: 'h-detail', class: 'page', style: { gap: '18px' } }, h('div', { class: 'panel empty', text: 'Reading sensors...' })));
   startHealth();
   return page;
@@ -812,7 +756,7 @@ function pTools() {
   const card = (id, name, note) => h('label', { class: 'dns-card' + (S.dnsPick === id ? ' on' : '') },
     h('input', { type: 'radio', name: 'dns', checked: S.dnsPick === id, onchange: () => { S.dnsPick = id; render(); } }),
     h('div', { class: 'n' }, h('span', { class: 'led ' + (S.dnsPick === id ? 'blue' : '') }), name), h('div', { class: 'd', text: note }),
-    n.provider === id || (id === 'auto' && n.provider === 'auto') ? h('span', { class: 'now', text: 'NOW' }) : null);
+    n.provider === id || (id === 'auto' && n.provider === 'auto') ? h('span', { class: 'now', text: 'In use' }) : null);
   const ta = h('textarea', { class: 'sites', placeholder: 'One website per line, like example.com', spellcheck: 'false', oninput: e => { S.sitesText = e.target.value; } });
   ta.value = S.sitesText;
   return h('div', { class: 'page' },
@@ -934,10 +878,10 @@ function review(plan) {
     h('div', { class: 't' }, t.title, ' ', h('span', { class: 'risk ' + t.risk, text: t.risk === 'low' ? 'Low risk' : t.risk === 'medium' ? 'Some risk' : 'High risk' })),
     h('div', { class: 'e', text: t.effect + (t.changes.length ? ` ${plural(t.changes.length, 'setting')} will change.` : ' Already in place.') }),
     t.caution ? h('div', { class: 'e caution', text: t.caution }) : null))));
-  if (st.length) groups.push(h('div', { class: 'rv-group' }, h('h4', { text: 'TURN OFF AT STARTUP' }), st.map(i => h('div', { class: 'rv-item' }, h('div', { class: 't', text: i.name }), h('div', { class: 'e', text: 'It stays installed. You can still open it yourself.' })))));
-  if (sv.length) groups.push(h('div', { class: 'rv-group' }, h('h4', { text: 'SET SERVICES TO MANUAL' }), sv.map(i => h('div', { class: 'rv-item' }, h('div', { class: 't', text: i.display }), h('div', { class: 'e', text: 'Starts only when its app asks for it.' })))));
+  if (st.length) groups.push(h('div', { class: 'rv-group' }, h('h4', { text: 'Turn off at startup' }), st.map(i => h('div', { class: 'rv-item' }, h('div', { class: 't', text: i.name }), h('div', { class: 'e', text: 'It stays installed. You can still open it yourself.' })))));
+  if (sv.length) groups.push(h('div', { class: 'rv-group' }, h('h4', { text: 'Set services to manual' }), sv.map(i => h('div', { class: 'rv-item' }, h('div', { class: 't', text: i.display }), h('div', { class: 'e', text: 'Starts only when its app asks for it.' })))));
   if (plan.dns) groups.push(h('div', { class: 'rv-group' }, h('h4', { text: 'DNS' }), h('div', { class: 'rv-item' }, h('div', { class: 't', text: plan.dns === 'auto' ? 'Automatic (from your router)' : (d.network.providers.find(p => p.id === plan.dns) || {}).name }), h('div', { class: 'e', text: 'On ' + d.network.adapters.map(a => a.name).join(', ') }))));
-  if (plan.sites) groups.push(h('div', { class: 'rv-group' }, h('h4', { text: 'BLOCKED SITES' }), h('div', { class: 'rv-item' }, h('div', { class: 't', text: plan.sites.length ? plural(plan.sites.length, 'site') : 'Remove the block list' }), h('div', { class: 'e mono', text: plan.sites.slice(0, 20).join(', ') + (plan.sites.length > 20 ? '...' : '') }))));
+  if (plan.sites) groups.push(h('div', { class: 'rv-group' }, h('h4', { text: 'Blocked sites' }), h('div', { class: 'rv-item' }, h('div', { class: 't', text: plan.sites.length ? plural(plan.sites.length, 'site') : 'Remove the block list' }), h('div', { class: 'e mono', text: plan.sites.slice(0, 20).join(', ') + (plan.sites.length > 20 ? '...' : '') }))));
   const notes = [];
   if (restartNeeded) notes.push('Some changes finish after a restart.');
   if (signOut) notes.push('Some finish after you sign out and back in.');
@@ -1094,41 +1038,7 @@ function setTheme(light) {
   store.set('light', light);
 }
 
-function initFeel() {
-  const ring = $('#cursor-ring');
-  let x = -100, y = -100, rx = -100, ry = -100, raf = 0;
-  const loop = () => {
-    rx += (x - rx) * .28; ry += (y - ry) * .28;
-    ring.style.transform = `translate3d(${rx}px, ${ry}px, 0)`;
-    raf = Math.abs(x - rx) + Math.abs(y - ry) > .3 ? requestAnimationFrame(loop) : 0;
-  };
-  const hotSel = 'button, a, label, select, summary, .hot, input[type="checkbox"], input[type="radio"]';
-  document.addEventListener('pointermove', e => {
-    if (!S.anim || e.pointerType !== 'mouse') return;
-    x = e.clientX; y = e.clientY;
-    ring.classList.add('live');
-    ring.classList.toggle('hot', !!e.target.closest(hotSel));
-    if (!raf) raf = requestAnimationFrame(loop);
-  }, { passive: true });
-  document.addEventListener('pointerleave', () => ring.classList.remove('live'));
-  document.documentElement.addEventListener('mouseleave', () => ring.classList.remove('live'));
-  document.addEventListener('pointerdown', e => {
-    if (!S.anim) return;
-    ring.classList.add('down');
-    const b = h('span', { class: 'burst', style: { left: e.clientX + 'px', top: e.clientY + 'px' } });
-    document.body.append(b);
-    setTimeout(() => b.remove(), 520);
-    const key = e.target.closest('.key, .dns-card, .app-pill');
-    if (key) {
-      const r = key.getBoundingClientRect();
-      const size = Math.max(r.width, r.height) * 2.2;
-      const ink = h('span', { class: 'ink', style: { width: size + 'px', height: size + 'px', left: (e.clientX - r.left - size / 2) + 'px', top: (e.clientY - r.top - size / 2) + 'px' } });
-      key.append(ink);
-      setTimeout(() => ink.remove(), 650);
-    }
-  });
-  document.addEventListener('pointerup', () => ring.classList.remove('down'));
-}
+function initFeel() {}
 
 /* ---------- start */
 function init() {
