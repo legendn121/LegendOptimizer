@@ -719,7 +719,7 @@ function pUpdates() {
         h('dt', { text: 'Last update installed' }), h('dd', { text: w.lastCu || 'Unknown' }),
         h('dt', { text: 'Changed since last check' }), h('dd', { text: w.prev ? `${w.prev} to ${w.full}` : 'No change seen yet' }),
         h('dt', { text: 'Feature previews early' }), h('dd', { text: w.asap ? 'On' : 'Off' })),
-      h('p', { class: 'faint', style: { marginTop: '12px' }, text: `The app never goes online. It knows updates up to ${w.knowledge}. Every time it opens, it checks which settings Windows changed back.` }),
+      h('p', { class: 'faint', style: { marginTop: '12px' }, text: `This page never goes online. It knows updates up to ${w.knowledge}. Every time it opens, it checks which settings Windows changed back.` }),
       h('div', { class: 'row-gap', style: { marginTop: '6px' } },
         h('button', { class: 'key sm', onclick: () => openSetting('windowsupdate') }, 'Open Windows Update'),
         h('button', { class: 'key sm', onclick: loadHistory }, 'Show update history'))),
@@ -1058,12 +1058,30 @@ function themeDialog() {
     h('div', { class: 'dlg-foot' }, h('span', { class: 'note' }), h('button', { class: 'key primary', onclick: closeDlg }, 'Done'))));
 }
 
+function aboutDialog() {
+  const link = (id, t) => h('button', { class: 'key ghost sm', onclick: () => post('/api/open', { id }).catch(() => {}) }, t);
+  openDlg(h('div', { class: 'dlg' },
+    h('div', { class: 'dlg-head' }, h('h2', { text: 'About Legend Optimizer' }), h('p', { text: 'Version ' + (S.data && S.data.appVersion || '1.2.0') + '. Made by Legend.' })),
+    h('div', { class: 'dlg-body about' },
+      h('p', { text: 'Free and open source under the MIT License. No ads, no accounts, nothing to pay.' }),
+      h('h4', { text: 'Your privacy' }),
+      h('p', { text: 'Everything the app finds and changes stays on this PC. It sends nothing to me and has no tracking. It only goes online when you ask it to: the Apps page installs apps with winget from their official sources, and the DNS options point your PC at the provider you pick.' }),
+      h('h4', { text: 'Use at your own risk' }),
+      h('p', { text: 'Every change is recorded and can be undone, and the app never deletes or uninstalls anything. Still, it changes Windows settings, so it comes with no warranty. Results depend on your PC.' }),
+      h('h4', { text: 'Contact' }),
+      h('p', { text: 'LegendN121121@gmail.com' }),
+      h('div', { class: 'about-links' }, link('site:privacy', 'Privacy policy'), link('site:terms', 'Terms of use'), link('site:repo', 'Source code'), link('site:releases', 'Updates'), link('mail', 'Email me'))),
+    h('div', { class: 'dlg-foot' }, h('span', { class: 'note' }), h('button', { class: 'key primary', onclick: closeDlg }, 'Done'))));
+}
+
 async function init() {
   try { PREFS = await api('/api/prefs'); } catch { PREFS = {}; }
   S.target = store.get('target', S.target);
   Themes.init(() => PREFS.theme, t => store.set('theme', t));
   const foot = $('.rail-foot');
-  if (foot) foot.prepend(h('button', { class: 'rail-theme', onclick: themeDialog }, h('i'), 'Theme'));
+  if (foot) foot.prepend(h('div', { class: 'rail-btns' },
+    h('button', { class: 'rail-theme', onclick: themeDialog }, h('i', { 'aria-hidden': 'true' }), 'Theme'),
+    h('button', { class: 'rail-theme about-btn', onclick: aboutDialog }, 'About')));
   const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   setAnim(!reduce);
   setTheme(false);

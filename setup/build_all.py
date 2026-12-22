@@ -3,7 +3,7 @@ Paths below are from the build machine; change them to where your copies live.
 Run from anywhere: python3 /home/claude/build_all.py"""
 import json, os, shutil, subprocess
 
-VER = "1.1.0"
+VER = "1.2.0"
 OUT = "/mnt/user-data/outputs/release"
 os.makedirs(OUT, exist_ok=True)
 

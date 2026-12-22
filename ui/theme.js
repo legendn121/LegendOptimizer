@@ -11,10 +11,13 @@
     ['mocha', 'Mocha', '#221e1b', '#2e2925'],
     ['forest', 'Forest', '#1a201c', '#242c27'],
   ];
+  // id, name, colour, button colour, text on the button. The button colour and
+  // its text are picked so button labels keep at least 4.5:1 contrast.
   const ACCENTS = [
-    ['red', 'Red', '#d84a3a'], ['orange', 'Orange', '#d9782b'], ['gold', 'Gold', '#c2952a'],
-    ['green', 'Green', '#2f9e57'], ['teal', 'Teal', '#1f9c92'], ['blue', 'Blue', '#2f7fd8'],
-    ['purple', 'Purple', '#8a5cd0'], ['pink', 'Pink', '#d1467e'],
+    ['red', 'Red', '#d84a3a', '#c74435', '#ffffff'], ['orange', 'Orange', '#d9782b', '#d9782b', '#111111'],
+    ['gold', 'Gold', '#c2952a', '#c2952a', '#111111'], ['green', 'Green', '#2f9e57', '#2f9e57', '#111111'],
+    ['teal', 'Teal', '#1f9c92', '#1f9c92', '#111111'], ['blue', 'Blue', '#2f7fd8', '#2b75c7', '#ffffff'],
+    ['purple', 'Purple', '#8a5cd0', '#8a5cd0', '#ffffff'], ['pink', 'Pink', '#d1467e', '#c04074', '#ffffff'],
   ];
   const KEY = 'legend.theme';
   let current = { mode: 'dark', accent: 'red' };
@@ -27,6 +30,8 @@
     const r = document.documentElement;
     r.dataset.mode = m[0];
     r.style.setProperty('--accent', a[2]);
+    r.style.setProperty('--accent-btn', a[3]);
+    r.style.setProperty('--on-accent', a[4]);
     r.style.colorScheme = m[0] === 'light' ? 'light' : 'dark';
     current = { mode: m[0], accent: a[0] };
     try { localStorage.setItem(KEY, JSON.stringify(current)); } catch (e) { /* storage can be off */ }

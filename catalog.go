@@ -513,7 +513,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 	// ---- Gaming and streaming
 	add("ultimate-plan", gGame, "Use the Ultimate Performance power plan",
 		"Keeps the CPU ready at full speed with no power-saving delays.",
-		"Smoother frame times", "low", 3,
+		"Can help frame times", "low", 3,
 		"Adds Microsoft's hidden Ultimate Performance plan if needed and switches to it. Your old plan stays in the list.").
 		add(PowerOp{}).
 		warn("Uses a little more power at idle. Desktop PCs only.").from(srcCTT)
@@ -762,6 +762,132 @@ func buildCatalog(c *evalCtx) []*Tweak {
 		"Shows the sign-in background sharp instead of blurred.",
 		"Preference", "low", 0, "").
 		dword(HKLM, polWin+`System`, "DisableAcrylicBackgroundOnLogon", 1).from(srcCTT)
+
+	// ---- Added in 1.2. Each one is a plain setting, recorded first so Undo can put it back.
+	add("messaging-sync", gPriv, "Stop text message backup to the cloud",
+		"Windows stops syncing text messages from a linked phone to Microsoft's servers.",
+		"Privacy", "low", 3, "Phone Link still works on this PC.").
+		dword(HKLM, polWin+`Messaging`, "AllowMessageSync", 0).from(srcMS)
+
+	add("handwriting-reports", gPriv, "Stop sharing handwriting samples",
+		"Pen and handwriting recognition data is no longer sent to Microsoft, and neither are its error reports.",
+		"Privacy", "low", 3, "").
+		dword(HKLM, polWin+`HandwritingErrorReports`, "PreventHandwritingErrorReports", 1).
+		dword(HKLM, polWin+`TabletPC`, "PreventHandwritingDataSharing", 1).from(srcMS)
+
+	add("third-party-suggest", gAds, "No suggestions from other companies",
+		"Windows stops showing app and content suggestions from third parties in Start and Settings.",
+		"Fewer ads", "low", 2, "").
+		dword(HKCU, `Software\Policies\Microsoft\Windows\CloudContent`, "DisableThirdPartySuggestions", 1).from(srcMS)
+
+	add("online-tips", gAds, "No online tips in Settings",
+		"Settings stops downloading tips and help videos to show you.",
+		"Cleaner Settings", "low", 2, "").
+		dword(HKLM, cv+`Policies\Explorer`, "AllowOnlineTips", 0).from(srcMS)
+
+	ec := add("edge-copilot", gAI, "Hide the Copilot sidebar in Edge",
+		"Removes the Copilot button and sidebar from Microsoft Edge.",
+		"Less clutter", "low", 0, "Only affects Microsoft Edge.").
+		dword(HKLM, `SOFTWARE\Policies\Microsoft\Edge`, "HubsSidebarEnabled", 0).
+		warn("Edge will say it is managed by your organization.").from(srcMS)
+	if !f.EdgeInstalled {
+		ec.detail("Microsoft Edge is not installed on this PC, so this does nothing here.")
+	}
+
+	add("maps-autoupdate", gBg, "Stop automatic map downloads",
+		"Offline maps are no longer updated in the background.",
+		"Background work, data", "low", 3, "Pairs with Stop Maps tasks.").
+		dword(HKLM, `SYSTEM\Maps`, "AutoUpdateEnabled", 0).from(srcCTT)
+
+	add("games-priority", gGame, "Give games first pick of CPU and GPU time",
+		"Raises the priority Windows gives to programs it knows are games.",
+		"Gaming", "low", 0,
+		"The difference is small and depends on the game. It does not overclock anything.").
+		dword(HKLM, `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`, "GPU Priority", 8).
+		dword(HKLM, `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`, "Priority", 6).
+		text(HKLM, `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`, "Scheduling Category", "High").
+		text(HKLM, `SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games`, "SFIO Priority", "High").from(srcCTT)
+
+	add("power-throttling", gGame, "Turn off power throttling",
+		"Windows stops slowing down programs it thinks are in the background.",
+		"Background apps stay fast", "medium", 0,
+		"Meant for desktop PCs. On a laptop it uses more battery.").
+		dword(HKLM, `SYSTEM\CurrentControlSet\Control\Power\PowerThrottling`, "PowerThrottlingOff", 1).
+		needsRestart().from(srcCTT)
+
+	add("llmnr-off", gNet, "Turn off LLMNR name broadcasts",
+		"Your PC stops asking the whole local network for names it can't find in DNS.",
+		"Security on public Wi-Fi", "low", 0,
+		"This old fallback is a common way attackers on the same network trick PCs into sending sign-in data.").
+		dword(HKLM, `SOFTWARE\Policies\Microsoft\Windows NT\DNSClient`, "EnableMulticast", 0).
+		warn("If you open other PCs at home by name and that stops working, undo this.").from(srcMS)
+
+	add("compact-view", gShell, "Compact view in File Explorer",
+		"Puts less space between items, so more files fit on screen.",
+		"Preference", "low", 0, "").
+		dword(HKCU, adv, "UseCompactMode", 1).from(srcCTT)
+
+	add("drive-letters-first", gShell, "Show drive letters first",
+		"Drives show as (C:) Local Disk instead of Local Disk (C:).",
+		"Preference", "low", 0, "").
+		dword(HKCU, cv+`Explorer`, "ShowDriveLettersFirst", 4).from(srcOwn)
+
+	add("explorer-office", gShell, "Hide Office.com files in File Explorer",
+		"File Explorer Home stops listing recent files from your Microsoft account online.",
+		"Cleaner Home, privacy", "low", 0, "").
+		dword(HKCU, cv+`Explorer`, "ShowCloudFilesInQuickAccess", 0).from(srcW11D)
+
+	add("never-combine", gShell, "Never combine taskbar buttons",
+		"Every open window gets its own taskbar button with its name.",
+		"Preference", "low", 0, "").
+		dword(HKCU, adv, "TaskbarGlomLevel", 2).
+		dword(HKCU, adv, "MMTaskbarGlomLevel", 2).from(srcW11D)
+
+	add("desktop-thispc", gShell, "Show This PC on the desktop",
+		"Adds the This PC icon to your desktop.",
+		"Convenience", "low", 0, "").
+		dword(HKCU, cv+`Explorer\HideDesktopIcons\NewStartPanel`, "{20D04FE0-3AEA-1069-A2D8-08002B30309D}", 0).
+		needsSignOut().from(srcCTT)
+
+	add("start-more-pins", gShell, "More pins in Start",
+		"Start shows an extra row of pinned apps and fewer recommendations.",
+		"Preference", "low", 0, "").
+		dword(HKCU, adv, "Start_Layout", 1).from(srcW11D)
+
+	add("alttab-windows", gShell, "Alt+Tab shows windows only",
+		"Alt+Tab stops listing Edge tabs as separate windows.",
+		"Cleaner Alt+Tab", "low", 0, "").
+		dword(HKCU, adv, "MultiTaskingAltTabFilter", 3).from(srcW11D)
+
+	add("snap-flyout-off", gShell, "No snap layouts on the maximize button",
+		"Hovering the maximize button no longer pops up the layout picker. Win+Z still opens it.",
+		"Fewer pop-ups", "low", 0, "").
+		dword(HKCU, adv, "EnableSnapAssistFlyout", 0).from(srcW11D)
+
+	add("separate-process", gStab, "Open folder windows in their own process",
+		"If a folder window crashes, the taskbar and your other folders stay up.",
+		"Stability", "low", 0, "Uses a little more memory while folders are open.").
+		dword(HKCU, adv, "SeparateProcess", 1).needsSignOut().from(srcOwn)
+
+	add("arso-off", gStab, "Don't sign in by itself after an update",
+		"After an update restart, Windows waits at the sign-in screen instead of signing you in to finish setting up.",
+		"Privacy, control", "low", 0, "").
+		dword(HKLM, cv+`Policies\System`, "DisableAutomaticRestartSignOn", 1).from(srcMS)
+
+	add("restart-notify", gStab, "Tell me before an update restart",
+		"Windows shows a notice when it needs to restart for an update.",
+		"No surprise restarts", "low", 2, "").
+		dword(HKLM, `SOFTWARE\Microsoft\WindowsUpdate\UX\Settings`, "RestartNotificationsAllowed2", 1).from(srcCTT)
+
+	add("wallpaper-quality", gLook, "Full quality wallpaper",
+		"Windows stops compressing JPG wallpapers, so they stay sharp.",
+		"Visual only", "low", 0, "Lively Wallpaper and other live wallpapers are not affected.").
+		dword(HKCU, `Control Panel\Desktop`, "JPEGImportQuality", 100).needsSignOut().from(srcOwn)
+
+	add("accent-titlebars", gLook, "Accent colour on title bars",
+		"Window title bars and borders use your Windows accent colour.",
+		"Preference", "low", 0, "").
+		dword(HKCU, `Software\Microsoft\Windows\DWM`, "ColorPrevalence", 1).from(srcOwn)
 
 	// ---- Fixes, offered on the Updates page when something hurts performance
 	add("fix-mm-on", gFix, "Turn memory compression back on",

@@ -202,6 +202,9 @@ func openTarget(id string) error {
 		"windowsupdate": "ms-settings:windowsupdate", "updatehistory": "ms-settings:windowsupdate-history", "storage": "ms-settings:storagesense",
 		"coreisolation": "windowsdefender://coreisolation", "security": "windowsdefender:", "about": "ms-settings:about",
 		"site:dawn": "https://dawn.gg",
+		"site:repo": "https://github.com/legendn121/LegendOptimizer", "site:releases": "https://github.com/legendn121/LegendOptimizer/releases",
+		"site:privacy": "https://github.com/legendn121/LegendOptimizer/blob/main/PRIVACY.md", "site:terms": "https://github.com/legendn121/LegendOptimizer/blob/main/TERMS.md",
+		"mail": "mailto:LegendN121121@gmail.com",
 	}
 	if uri, ok := settings[id]; ok {
 		return shellOpen(uri)

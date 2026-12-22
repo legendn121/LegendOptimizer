@@ -18,8 +18,8 @@ type DNSProvider struct {
 }
 
 var dnsProviders = []DNSProvider{
-	{"cloudflare", "Cloudflare", "Fast and private. 1.1.1.1", []string{"1.1.1.1", "1.0.0.1"}, []string{"2606:4700:4700::1111", "2606:4700:4700::1001"}},
-	{"google", "Google", "Reliable everywhere. 8.8.8.8", []string{"8.8.8.8", "8.8.4.4"}, []string{"2001:4860:4860::8888", "2001:4860:4860::8844"}},
+	{"cloudflare", "Cloudflare", "Cloudflare public DNS. 1.1.1.1", []string{"1.1.1.1", "1.0.0.1"}, []string{"2606:4700:4700::1111", "2606:4700:4700::1001"}},
+	{"google", "Google", "Google Public DNS. 8.8.8.8", []string{"8.8.8.8", "8.8.4.4"}, []string{"2001:4860:4860::8888", "2001:4860:4860::8844"}},
 	{"quad9", "Quad9", "Blocks known malware sites. 9.9.9.9", []string{"9.9.9.9", "149.112.112.112"}, []string{"2620:fe::fe", "2620:fe::9"}},
 	{"cloudflare-security", "Cloudflare Security", "Cloudflare plus malware blocking. 1.1.1.2", []string{"1.1.1.2", "1.0.0.2"}, []string{"2606:4700:4700::1112", "2606:4700:4700::1002"}},
 	{"adguard", "AdGuard", "Blocks ads and trackers for every app. 94.140.14.14", []string{"94.140.14.14", "94.140.15.15"}, []string{"2a10:50c0::ad1:ff", "2a10:50c0::ad2:ff"}},

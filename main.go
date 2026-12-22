@@ -27,7 +27,7 @@ func main() {
 	runUI(args)
 }
 
-const appVersion = "1.1.0"
+const appVersion = "1.2.0"
 
 func runUI(args []string) {
 	port, token, noWindow, keep := 0, "", false, false

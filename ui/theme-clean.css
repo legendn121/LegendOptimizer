@@ -14,7 +14,7 @@
   --btn-line: rgba(255, 255, 255, .08); --btn-line-b: rgba(255, 255, 255, .05);
   --stroke-b: rgba(255, 255, 255, .4); --sb: rgba(255, 255, 255, .16); --sb-hi: rgba(255, 255, 255, .28);
   --trk: #9a9a9a; --knob: #cfcfcf;
-  --ink: #f3f3f3; --ink-2: #c4c4c4; --ink-3: #8f8f8f;
+  --ink: #f3f3f3; --ink-2: #c4c4c4; --ink-3: #9a9a9a;
   --danger: #ff9d90; --ok-ink: #a8e0a0; --warn-ink: #f0c77c; --bad-ink: #ffb0a5; --ok-head: #cdebc8;
   --accent: #d84a3a;
   --accent-hi: color-mix(in srgb, var(--accent), white 14%); --accent-lo: color-mix(in srgb, var(--accent), black 15%);
@@ -37,7 +37,7 @@ html[data-mode="light"] {
   --btn: #ffffff; --btn-hover: #f7f7f7; --btn-press: #f0f0f0; --btn-line: rgba(0, 0, 0, .1); --btn-line-b: rgba(0, 0, 0, .18);
   --stroke-b: rgba(0, 0, 0, .45); --sb: rgba(0, 0, 0, .22); --sb-hi: rgba(0, 0, 0, .38);
   --trk: #6b6b6b; --knob: #5a5a5a;
-  --ink: #1b1b1b; --ink-2: #545454; --ink-3: #868686;
+  --ink: #1b1b1b; --ink-2: #545454; --ink-3: #666666;
   --danger: #c42b1c; --ok-ink: #1e7a2e; --warn-ink: #8a5a00; --bad-ink: #b3261e; --ok-head: #1e5c26;
   --c-win: #8b8b8b; --c-sys: #b8b8b8; --lapis: #2f7fd8; --teal: #1f9c92; --emerald: #2f9e57;
   color-scheme: light;
@@ -125,9 +125,9 @@ button, label, summary, select, .hot, input[type="checkbox"], input[type="radio"
 .key:hover { background: var(--btn-hover); filter: none; }
 .key:active, .key.pressed { background: var(--btn-press); color: var(--ink-2); transform: none; box-shadow: none; }
 .key:disabled { opacity: .4; }
-.key.primary { background: var(--accent); border-color: transparent; color: #fff; text-shadow: none; box-shadow: none; font-weight: 600; }
-.key.primary:hover { background: var(--accent-hi); }
-.key.primary:active { background: var(--accent-lo); color: rgba(255, 255, 255, .85); box-shadow: none; }
+.key.primary { background: var(--accent-btn, var(--accent)); border-color: transparent; color: var(--on-accent, #fff); text-shadow: none; box-shadow: none; font-weight: 600; }
+.key.primary:hover { background: color-mix(in srgb, var(--accent-btn, var(--accent)), white 10%); }
+.key.primary:active { background: color-mix(in srgb, var(--accent-btn, var(--accent)), black 10%); color: var(--on-accent, #fff); box-shadow: none; }
 .key.big { height: 40px; padding: 0 22px; font-size: 14px; border-radius: 4px; }
 .key.danger { background: transparent; color: var(--danger); border-color: rgba(255, 122, 107, .35); box-shadow: none; }
 .key.danger:hover { background: rgba(255, 122, 107, .1); }
@@ -148,7 +148,7 @@ button, label, summary, select, .hot, input[type="checkbox"], input[type="radio"
 .sw .trk { border-radius: 10px; background: transparent; border: 1px solid var(--trk); box-shadow: none; transition: background .12s, border-color .12s; }
 .sw .kn { top: 5px; left: 5px; width: 10px; height: 10px; background: var(--knob); box-shadow: none; transition: transform .15s ease, width .1s; }
 .sw input:checked ~ .trk { background: var(--accent); border-color: var(--accent); box-shadow: none; }
-.sw input:checked ~ .kn { background: #fff; transform: translateX(20px); }
+.sw input:checked ~ .kn { background: var(--on-accent, #fff); transform: translateX(20px); }
 .sw input:active ~ .kn { width: 13px; }
 .sw input:checked:active ~ .kn { transform: translateX(17px); }
 .sw input:hover ~ .kn { transform: scale(1.15); }
@@ -156,7 +156,7 @@ button, label, summary, select, .hot, input[type="checkbox"], input[type="radio"
 .mini-track { background: transparent; border: 1px solid var(--trk); box-shadow: none; }
 .mini-knob { background: var(--knob); top: 3px; left: 3px; width: 10px; height: 10px; }
 .mini-switch input:checked + .mini-track { background: var(--accent); border-color: var(--accent); box-shadow: none; }
-.mini-switch input:checked + .mini-track .mini-knob { background: #fff; transform: translateX(16px); }
+.mini-switch input:checked + .mini-track .mini-knob { background: var(--on-accent, #fff); transform: translateX(16px); }
 
 /* Inputs */
 input[type="text"], input[type="number"], textarea, select {
@@ -294,3 +294,12 @@ dialog#dlg::backdrop { background: rgba(0, 0, 0, .5); backdrop-filter: none; }
 .rail-theme { display: flex; align-items: center; gap: 10px; width: 100%; height: 34px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; color: var(--ink-2); font: 400 14px var(--ui); text-align: left; }
 .rail-theme:hover { background: var(--o2); color: var(--ink); }
 .rail-theme i { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--panel); }
+
+/* 1.2: About dialog and the two buttons at the bottom of the sidebar */
+.rail-btns { display: flex; gap: 6px; margin-bottom: 10px; }
+.rail-btns .rail-theme { margin: 0; flex: 1; }
+.about-btn { justify-content: center; }
+.dlg-body.about h4 { margin: 14px 0 4px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.dlg-body.about p { margin: 0 0 6px; color: var(--ink-2); line-height: 1.5; }
+.about-links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
