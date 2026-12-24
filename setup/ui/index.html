@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>Setup</title>
 <link rel="stylesheet" href="setup.css">
+<script src="locales/en.js"></script>
 </head>
 <body>
 <header class="head">
@@ -18,12 +19,10 @@
   <!-- 1. Welcome -->
   <section id="s-welcome" class="step">
     <p class="lead" id="blurb"></p>
+    <label class="lang-row"><span>Language</span><select id="lang" class="notr"></select></label>
     <ul class="facts">
       <li>Installs just for you. No admin needed.</li>
       <li>Shows up in Windows Settings under Apps, so you can remove it any time.</li>
-      <li>Free and open source under the MIT License. No ads, no accounts, nothing to pay.</li>
-      <li>Collects nothing about you. Your settings stay on this PC.</li>
-      <li>Made by Legend, LegendN121121@gmail.com.</li>
     </ul>
     <p class="muted small">The privacy policy and terms of use are on the app's GitHub page and in the app under About.</p>
   </section>
@@ -57,7 +56,7 @@
     <label class="check" id="startupRow" hidden><input type="checkbox" id="startup"><span>Start with Windows and show my last status in the background</span></label>
 
     <h2>Install folder</h2>
-    <input type="text" id="dir" spellcheck="false">
+    <input type="text" id="dir" dir="ltr" spellcheck="false">
     <p class="muted small" id="closeNote"></p>
   </section>
 
@@ -81,6 +80,7 @@
   <button id="back" hidden>Back</button>
   <button id="next" class="primary">Next</button>
 </footer>
+<script src="i18n.js"></script>
 <script src="setup.js"></script>
 </body>
 </html>

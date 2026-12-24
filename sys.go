@@ -42,6 +42,8 @@ type System interface {
 	SvcSetStart(name string, start uint32, delayed bool) error
 	SvcStop(name string) error
 	PowerPlan() string
+	// RestorePoint makes sure there is a restore point from the last day. The
+	// text is why it failed, or when the one that was kept was made.
 	RestorePoint(enableProtection bool) (string, error)
 	ListDir(dir string) []string
 	DataDir() string

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -110,7 +111,7 @@ func scanStartup(procMB map[string]float64) []*StartupItem {
 			v := sysx.RegGet(src.hive, src.runPath, name)
 			cmd, _ := v.Str()
 			it := &StartupItem{
-				ID: src.key + "|" + name, Name: name, Source: src.label + ", registry", Command: cmd,
+				ID: src.key + "|" + name, Name: name, Source: fmt.Sprintf("%s, registry", src.label), Command: cmd,
 				proc: procFromCommand(cmd), approvedHive: src.approvedHive, approvedPath: src.approvedPath, approvedName: name,
 			}
 			it.Enabled = isEnabled(sysx.RegGet(src.approvedHive, src.approvedPath, name))
@@ -134,7 +135,7 @@ func scanStartup(procMB map[string]float64) []*StartupItem {
 				base = base[:i]
 			}
 			it := &StartupItem{
-				ID: fo.key + "|" + file, Name: base, Source: fo.label + ", Startup folder", Command: fo.dir + `\` + file,
+				ID: fo.key + "|" + file, Name: base, Source: fmt.Sprintf("%s, Startup folder", fo.label), Command: fo.dir + `\` + file,
 				proc: strings.ToLower(base), approvedHive: fo.approved, approvedPath: approvedBase + `StartupFolder`, approvedName: file,
 			}
 			it.Enabled = isEnabled(sysx.RegGet(fo.approved, approvedBase+`StartupFolder`, file))

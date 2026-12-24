@@ -437,7 +437,7 @@ func (winSys) PowerPlan() string {
 }
 
 func (winSys) RestorePoint(enable bool) (string, error) {
-	_, err := runPS(restoreScript(enable), 300*time.Second)
+	out, err := runPS(restoreScript(enable), 300*time.Second)
 	if err != nil {
 		note := err.Error()
 		if len(note) > 240 {
@@ -448,7 +448,7 @@ func (winSys) RestorePoint(enable bool) (string, error) {
 		}
 		return note, err
 	}
-	return "", nil
+	return keptRestoreTime(string(out)), nil
 }
 
 func (winSys) ListDir(dir string) []string {

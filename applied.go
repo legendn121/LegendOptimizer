@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/hex"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"time"
@@ -242,7 +243,7 @@ func computeDrift(d *ScanData, rec *AppliedRec, c *evalCtx) []DriftItem {
 	}
 	for _, id := range sortedKeys(rec.Startup) {
 		if it := d.Startup[id]; it != nil && it.Enabled && !it.Protected {
-			out = append(out, DriftItem{Kind: "startup", ID: id, Title: it.Name + " turned itself back on at startup",
+			out = append(out, DriftItem{Kind: "startup", ID: id, Title: fmt.Sprintf("%s turned itself back on at startup", it.Name),
 				Changes: []Change{{Target: "Startup  " + it.Name, Now: "On", After: "Off"}}})
 		}
 	}
@@ -251,12 +252,12 @@ func computeDrift(d *ScanData, rec *AppliedRec, c *evalCtx) []DriftItem {
 			continue
 		}
 		if s := readSvc(name); s.Exists && s.Start == 2 {
-			out = append(out, DriftItem{Kind: "service", ID: name, Title: s.label() + " was set back to Automatic",
+			out = append(out, DriftItem{Kind: "service", ID: name, Title: fmt.Sprintf("%s was set back to Automatic", s.label()),
 				Changes: []Change{{Target: "Service  " + s.label(), Now: startLabel(s), After: "Manual"}}})
 		}
 	}
 	if rec.DNS != "" && d.Network != nil && d.Network.Provider != rec.DNS {
-		out = append(out, DriftItem{Kind: "dns", ID: rec.DNS, Title: "DNS is no longer " + providerName(rec.DNS),
+		out = append(out, DriftItem{Kind: "dns", ID: rec.DNS, Title: fmt.Sprintf("DNS is no longer %s", providerName(rec.DNS)),
 			Changes: []Change{{Target: "DNS servers", Now: providerName(d.Network.Provider), After: providerName(rec.DNS)}}})
 	}
 	if rec.SitesSet && d.Network != nil && !sameSites(d.Network.Sites, rec.Sites) {

@@ -213,11 +213,25 @@ type AuditItem struct {
 	Label string `json:"label"`
 }
 
+// mmTurnedOnSince is true when memory compression was turned back on after the
+// PC last started. It only shows up after a restart, so there is nothing left
+// to warn about until then.
+func mmTurnedOnSince(boot time.Time) bool {
+	entries := readJournal()
+	for i := len(entries) - 1; i >= 0; i-- {
+		if e := entries[i]; e.Type == "mm" {
+			at, err := time.Parse(time.RFC3339, e.Time)
+			return err == nil && at.After(boot) && e.Val == "off"
+		}
+	}
+	return false
+}
+
 func runAudit(d *ScanData, c *evalCtx, w WinInfo, perf *PerfInfo) []AuditItem {
 	f := d.Result.Facts
 	var out []AuditItem
 	addA := func(a AuditItem) { out = append(out, a) }
-	if c.procsKnown && !c.procs["memory compression"] && !c.pendingSince(MMOp{Want: false}.Key()) {
+	if c.procsKnown && !c.procs["memory compression"] && !c.pendingSince(MMOp{Want: false}.Key()) && !mmTurnedOnSince(c.bootTime) {
 		addA(AuditItem{"mm-off", "warn", "Memory compression is off",
 			"Tests show turning it off frees no RAM and makes Windows write far more to the page file on your SSD.", "fix-mm-on", "Turn it back on"})
 	}
@@ -244,8 +258,8 @@ func runAudit(d *ScanData, c *evalCtx, w WinInfo, perf *PerfInfo) []AuditItem {
 			"Get the latest updates as soon as they're available is on, so new features and changes arrive first on your PC.", "update-asap-off", "Turn it off"})
 	}
 	if w.Status == "behind" {
-		addA(AuditItem{"behind", "info", "A newer Windows update is out (" + w.LatestKB + ")",
-			"It came out on " + w.LatestDate + ". Install it from Windows Update.", "open:windowsupdate", "Open Windows Update"})
+		addA(AuditItem{"behind", "info", fmt.Sprintf("A newer Windows update is out (%s)", w.LatestKB),
+			fmt.Sprintf("It came out on %s. Install it from Windows Update.", w.LatestDate), "open:windowsupdate", "Open Windows Update"})
 	}
 	for _, it := range d.Result.Startup {
 		if it.Enabled && !it.Protected && strings.Contains(strings.ToLower(it.Name+" "+it.Command), "msi center") {

@@ -64,6 +64,7 @@ type ScanResult struct {
 	Win        WinInfo      `json:"win"`
 	Network    *NetworkInfo `json:"network"`
 	Optimal    *Optimal     `json:"optimal"`
+	Checkup    *Checkup     `json:"checkup,omitempty"`
 }
 
 // Optimal is the memory plan for this PC: what can be trimmed and the values

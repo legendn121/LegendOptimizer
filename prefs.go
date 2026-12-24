@@ -51,11 +51,28 @@ func (s *Server) hPrefsSet(w http.ResponseWriter, r *http.Request) {
 		}
 		m[k] = v
 	}
+	writePrefsLocked(m)
+	writeJSON(w, 200, map[string]any{"ok": true})
+	if raw, ok := in["lang"]; ok {
+		var code string
+		if json.Unmarshal(raw, &code) == nil {
+			setLang(uiFS, code)
+		}
+	}
+	if raw, ok := in["gameMode"]; ok && s.gm != nil {
+		c := defaultGameMode()
+		if json.Unmarshal(raw, &c) == nil {
+			go s.gm.SetConfig(c)
+		}
+	}
+}
+
+// writePrefsLocked saves the choices; the caller holds prefsMu.
+func writePrefsLocked(m map[string]json.RawMessage) {
 	b, _ := json.MarshalIndent(m, "", "  ")
 	_ = os.MkdirAll(filepath.Dir(prefsPath()), 0o755)
 	tmp := prefsPath() + ".tmp"
 	if err := os.WriteFile(tmp, b, 0o644); err == nil {
 		_ = os.Rename(tmp, prefsPath())
 	}
-	writeJSON(w, 200, map[string]any{"ok": true})
 }

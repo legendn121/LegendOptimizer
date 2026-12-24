@@ -27,16 +27,17 @@ type fakeVal struct {
 }
 
 type fakeSys struct {
-	mu     sync.Mutex
-	keys   map[string]*fakeKey
-	tasks  map[string]bool
-	power  []PowerScheme
-	active string
-	hosts  string
-	mm     map[string]bool
-	cpuN   uint64
-	idleT  uint64
-	busyT  uint64
+	restoreAt string
+	mu        sync.Mutex
+	keys      map[string]*fakeKey
+	tasks     map[string]bool
+	power     []PowerScheme
+	active    string
+	hosts     string
+	mm        map[string]bool
+	cpuN      uint64
+	idleT     uint64
+	busyT     uint64
 }
 
 func newFake() *fakeSys {
@@ -310,7 +311,7 @@ func (f *fakeSys) Snapshot() (*RawSnapshot, error) {
 		{"taskhostw", 2, 21, "", false}, {"audiodg", 1, 24, "", false}, {"spoolsv", 1, 9, "Spooler", false},
 		{"msedgewebview2", 6, 15, "", false}, {"nvcontainer", 6, 222, "", false}, {"NVDisplay.Container", 2, 41, "", false},
 		{"Discord", 6, 301, "", false}, {"Lively", 4, 206, "", false}, {"Rainmeter", 1, 48, "", false},
-		{"brave", 8, 236, "", false}, {"claude", 10, 1037, "", false}, {"TranslucentTB", 1, 9, "", false},
+		{"brave", 8, 236, "", false}, {"chrome", 10, 1037, "", false}, {"TranslucentTB", 1, 9, "", false},
 		{"MSI Center", 2, 32, "", false}, {"MSI Central Service", 3, 41, "MSI_Central_Service", false},
 		{"ProtonVPN.Client", 1, 15, "", false}, {"ProtonVPNService", 1, 8, "ProtonVPN Service", false},
 		{"WindscribeService", 1, 6, "WindscribeService", false}, {"RtkAudUService64", 1, 7, "", false},
@@ -373,8 +374,16 @@ func (f *fakeSys) PowerPlan() string {
 }
 
 func (f *fakeSys) RestorePoint(enable bool) (string, error) {
-	time.Sleep(900 * time.Millisecond)
-	return "", nil
+	f.mu.Lock()
+	kept := f.restoreAt
+	if kept == "" {
+		f.restoreAt = time.Now().UTC().Format(time.RFC3339)
+	}
+	f.mu.Unlock()
+	if kept == "" {
+		time.Sleep(900 * time.Millisecond)
+	}
+	return kept, nil
 }
 
 func (f *fakeSys) ListDir(dir string) []string {

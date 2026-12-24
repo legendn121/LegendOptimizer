@@ -1,6 +1,9 @@
 package main
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 // PowerShell is a fallback for reading the system and the way a restore point
 // is made. Each script is plain ASCII on one line with no double quotes, so it
@@ -19,8 +22,11 @@ var psSnapshotScript = psLine(
 	`ConvertTo-Json -Compress -Depth 4 -InputObject @{p=$p;s=$s;d=$d}`,
 )
 
-// restoreScript makes a system restore point. The once-a-day limit Windows puts
-// on restore points is lifted for this one call and put back afterwards.
+// restoreScript makes a system restore point, which takes Windows 10 to 20
+// seconds. If this app already made one in the last 24 hours and Windows still
+// has it, that one is kept instead: it is from before the newer changes too.
+// The script then prints its UTC time. The once-a-day limit Windows puts on
+// restore points is lifted for this one call and put back afterwards.
 func restoreScript(enableProtection bool) string {
 	body := `Checkpoint-Computer -Description 'Legend Optimizer (before changes)' -RestorePointType 'MODIFY_SETTINGS'`
 	if enableProtection {
@@ -28,6 +34,10 @@ func restoreScript(enableProtection bool) string {
 	}
 	return psLine(
 		`$ErrorActionPreference='Stop'`,
+		`$ProgressPreference='SilentlyContinue'`,
+		`$since=[DateTime]::UtcNow.AddHours(-24).ToString('yyyyMMddHHmmss',[Globalization.CultureInfo]::InvariantCulture)`,
+		`$have=@(Get-CimInstance -Namespace root/default -ClassName SystemRestore -ErrorAction SilentlyContinue | Where-Object { $_.Description -like 'Legend Optimizer*' } | ForEach-Object { ([string]$_.CreationTime).Substring(0,14) } | Where-Object { $_ -ge $since } | Sort-Object)`,
+		`if ($have.Count -gt 0) { 'kept ' + $have[-1]; exit 0 }`,
 		`$k='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore'`,
 		`$n='SystemRestorePointCreationFrequency'`,
 		`$old=$null`,
@@ -35,6 +45,20 @@ func restoreScript(enableProtection bool) string {
 		`Set-ItemProperty -Path $k -Name $n -Value 0 -Type DWord`,
 		`try { `+body+` } finally { if ($null -eq $old) { Remove-ItemProperty -Path $k -Name $n -ErrorAction SilentlyContinue } else { Set-ItemProperty -Path $k -Name $n -Value $old -Type DWord } }`,
 	)
+}
+
+// keptRestoreTime reads the time of a restore point that was kept, or "" if a
+// new one was made.
+func keptRestoreTime(out string) string {
+	v, ok := strings.CutPrefix(strings.TrimSpace(out), "kept ")
+	if !ok {
+		return ""
+	}
+	t, err := time.Parse("20060102150405", v)
+	if err != nil {
+		return ""
+	}
+	return t.Format(time.RFC3339)
 }
 
 // psUpdateHistory lists the last 30 entries of Windows Update history.

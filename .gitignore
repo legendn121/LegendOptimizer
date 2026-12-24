@@ -1,3 +1,5 @@
+dist/
+setup/payload/
 *.exe
 *.res
 diagnostics.txt

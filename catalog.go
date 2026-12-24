@@ -118,7 +118,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 		dword(HKCU, `Software\Microsoft\Input\TIPC`, "Enabled", 0).from(srcBoth)
 
 	add("speech", gPriv, "Turn off online speech recognition",
-		"Windows voice typing stops sending your voice to Microsoft. Voice chat in Discord or Claude is not affected.",
+		"Windows voice typing stops sending your voice to Microsoft. Voice chat in Discord is not affected.",
 		"Privacy", "low", 2, "").
 		dword(HKCU, `Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy`, "HasAccepted", 0).from(srcBoth)
 
@@ -250,7 +250,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 	add("ai-block", gAI, "Block Recall and Click to Do",
 		"Stops Windows from analyzing screen content or switching these features on.",
 		"Privacy", "low", 2,
-		"These need an NPU, which this PC does not have, so they are not running now. This keeps them off after updates.").
+		"These only run on PCs with an NPU. This keeps them off after updates.").
 		dword(HKLM, polWin+`WindowsAI`, "AllowRecallEnablement", 0).
 		dword(HKLM, polWin+`WindowsAI`, "DisableAIDataAnalysis", 1).
 		dword(HKLM, polWin+`WindowsAI`, "DisableClickToDo", 1).
@@ -297,7 +297,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 		svc("WSAIFabricSvc", 3, true).saves(0, 30).from(srcW11D)
 
 	add("brave-bloat", gAI, "Brave: turn off Rewards, Wallet, VPN, Leo AI, News and Talk",
-		"Brave stops loading the extras you do not use. Your tabs, extensions and Tickfinity are not affected.",
+		"Brave stops loading the extras you do not use. Your tabs and extensions are not affected.",
 		"Lighter browser", "low", 0, "").
 		dword(HKLM, `SOFTWARE\Policies\BraveSoftware\Brave`, "BraveRewardsDisabled", 1).
 		dword(HKLM, `SOFTWARE\Policies\BraveSoftware\Brave`, "BraveWalletDisabled", 1).
@@ -359,7 +359,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 		"Widgets runs on WebView2 and can hold a couple of hundred MB.").
 		dword(HKLM, `SOFTWARE\Policies\Microsoft\Dsh`, "AllowNewsAndInterests", 0).
 		needsRestart().saves(0, 200).
-		warn("Windows 11 26H2 can refuse this setting. It did on your PC last time. If so, switch Widgets off in Settings, Personalization, Taskbar.").
+		warn("Windows 11 26H2 can refuse this setting. If so, switch Widgets off in Settings, Personalization, Taskbar.").
 		from(srcOwn)
 
 	add("startup-delay", gBg, "Start startup apps without waiting",
@@ -382,7 +382,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 		"The background service only runs when an update download needs it.",
 		"Memory, small", "low", 3, "").
 		svc("DoSvc", 3, false).saves(5, 25).
-		warn("Windows can refuse this change on some builds. If so, I will say so and carry on.").from(srcOwn)
+		warn("Windows can refuse this change on some builds. If so, the app says so and carries on.").from(srcOwn)
 
 	add("svc-dusm", gSvc, "Set the Data Usage service to Manual",
 		"Windows stops counting how much data each app uses.",
@@ -403,7 +403,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 	if f.AnySSD && !f.AnyHDD {
 		sm.Preset = 3
 	} else {
-		sm.warn("This PC has a hard drive or I could not read the drive type. On a hard drive, apps can open more slowly without SysMain.")
+		sm.warn("This PC has a hard drive, or the drive type could not be read. On a hard drive, apps can open more slowly without SysMain.")
 	}
 
 	add("svc-wsearch", gSvc, "Turn off Windows Search indexing",
@@ -430,7 +430,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 		"Less disk and CPU after updates", "low", 3,
 		"The Appraiser is a known cause of heavy disk and CPU use right after a Windows update.").
 		tasks(appExp+`Microsoft Compatibility Appraiser`, appExp+`ProgramDataUpdater`, appExp+`MareBackup`,
-			appExp+`PcaPatchDbTask`, appExp+`SdbinstMergeDbTask`, `\Microsoft\Windows\Autochk\Proxy`).from(srcOwn)
+			appExp+`PcaPatchDbTask`, `\Microsoft\Windows\Autochk\Proxy`).from(srcOwn)
 
 	add("tasks-ceip", gTask, "Stop Customer Experience tasks",
 		"Turns off the scheduled tasks that collect usage data.",
@@ -488,7 +488,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 		"Less CPU work, but more page file use", "medium", 0,
 		"Memory compression packs rarely used memory instead of writing it to disk. A TweakTown test found turning it off freed no RAM and multiplied page file writes about 35 times. Leave it on unless you have a reason.").
 		add(MMOp{Want: false}).needsRestart().
-		warn("Usually makes things worse, not better. Offered because you asked for full control. Undo turns it back on.").
+		warn("Usually makes things worse, not better. Only for people who want full control. Undo turns it back on.").
 		from(srcOwn)
 
 	add("paging-exec", gMem, "Keep Windows' core in RAM (DisablePagingExecutive)",
@@ -698,7 +698,7 @@ func buildCatalog(c *evalCtx) []*Tweak {
 	add("no-driver-updates", gStab, "Stop Windows Update replacing drivers",
 		"Windows Update stops installing drivers, so it can't swap your NVIDIA driver.",
 		"Stability", "medium", 0,
-		"Windows Update installed an NVIDIA driver on this PC in October. With this on, update GPU drivers from the NVIDIA app.").
+		"With this on, update your GPU driver yourself, from the NVIDIA, AMD or Intel app.").
 		dword(HKLM, polWin+`WindowsUpdate`, "ExcludeWUDriversInQualityUpdate", 1).
 		warn("You keep drivers up to date yourself. Windows Update settings will say some settings are managed.").from(srcW11D)
 

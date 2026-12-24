@@ -1,6 +1,6 @@
 # Privacy policy for Legend Optimizer
 
-Last updated: December 22, 2026
+Last updated: December 24, 2026
 
 Legend Optimizer is a free Windows app made by Legend, one person, not a company. This page explains what it does with your information. Short version: it collects nothing about you and sends nothing to me.
 
@@ -11,17 +11,23 @@ To show you what is using your memory and which settings are on, the app reads t
 ## What the app saves
 
 - **Undo history and log**: every change it makes is written down first, so it can be undone. Saved in `C:\ProgramData\PC-Optimizer`.
-- **Your preferences**, like your theme and memory target. Saved in `%LocalAppData%\PC-Optimizer`.
+- **Your PC health history**: the score, memory in use and free space from past checkups, so it can say if your PC got better or worse. Saved in `%LocalAppData%\PC-Optimizer`.
+- **Your preferences**, like your theme, language, memory target and game mode choices. Saved in `%LocalAppData%\PC-Optimizer`.
 - **Window data** used by the built-in Microsoft Edge WebView2 window. Saved in `%LocalAppData%\PC-Optimizer\webview`.
 
 You can delete these folders whenever you want. If you delete the undo history, the app can no longer undo changes made before that.
+
+## In the background
+
+If you leave the tray option on, the app keeps running next to the clock after you close the window. While game mode is on, it looks at the names and window titles of running programs every few seconds, only to notice when a game starts or stops. None of it is saved or sent. You can turn the tray, start with Windows and game mode off at any time.
 
 ## When the app goes online
 
 The app has no accounts, no ads, no analytics and no tracking. It only uses the internet when you ask it to:
 
 - **Apps page**: installing or updating apps runs Microsoft's Windows Package Manager (winget). winget downloads each app from Microsoft's package list and the app's own publisher. Their privacy policies apply to that.
-- **DNS**: if you pick a DNS provider (Cloudflare, Google or Quad9), your PC sends its DNS lookups to that provider from then on. Their privacy policies apply.
+- **DNS**: if you pick a DNS provider (Cloudflare, Google, Quad9 or AdGuard), your PC sends its DNS lookups to that provider from then on. Their privacy policies apply.
+- **Running it from PowerShell** with `run.ps1`: the script asks GitHub for the newest release and downloads the app from there.
 - **Links**: buttons like Privacy policy, Updates or a download site open in your own browser.
 
 ## Cookies

@@ -36,8 +36,8 @@ type RunStatus struct {
 	Changed      int      `json:"changed"`
 	Failed       int      `json:"failed"`
 	Skipped      int      `json:"skipped"`
-	Restore      string   `json:"restore"` // "", created, skipped, failed
-	RestoreNote  string   `json:"restoreNote"`
+	Restore      string   `json:"restore"`     // "", created, kept, skipped, failed
+	RestoreNote  string   `json:"restoreNote"` // why it failed, or when the kept one was made
 	NeedsRestart bool     `json:"needsRestart"`
 	NeedsSignOut bool     `json:"needsSignOut"`
 	Errors       []string `json:"errors"`
@@ -174,7 +174,7 @@ func (w *Worker) buildOps(plan *Plan, d *ScanData) []op {
 			w.st.Skipped++
 			continue
 		}
-		ops = append(ops, op{"Turn off at startup: " + it.Name, func() (bool, error) { return w.disableStartup(it) }})
+		ops = append(ops, op{fmt.Sprintf("Turn off at startup: %s", it.Name), func() (bool, error) { return w.disableStartup(it) }})
 	}
 	for _, name := range plan.Services {
 		it := d.Services[name]
@@ -183,10 +183,10 @@ func (w *Worker) buildOps(plan *Plan, d *ScanData) []op {
 			continue
 		}
 		name := name
-		ops = append(ops, op{"Set to Manual: " + it.Display, func() (bool, error) { return w.svcManual(name, false) }})
+		ops = append(ops, op{fmt.Sprintf("Set to Manual: %s", it.Display), func() (bool, error) { return w.svcManual(name, false) }})
 	}
 	if plan.DNS != "" {
-		ops = append(ops, op{"DNS: " + providerName(plan.DNS), func() (bool, error) {
+		ops = append(ops, op{fmt.Sprintf("DNS: %s", providerName(plan.DNS)), func() (bool, error) {
 			n, err := w.setDNS(plan.DNS)
 			return n > 0, err
 		}})
@@ -223,6 +223,21 @@ func runWorker(planPath string) int {
 	logf("---- Run %s: %d tweaks, %d startup items, %d services", plan.ID, len(plan.Tweaks), len(plan.Startup), len(plan.Services))
 	st.save()
 
+	// Windows makes the restore point while the settings are being read. Nothing
+	// is changed until both are done.
+	type restored struct {
+		note string
+		err  error
+	}
+	restore := make(chan restored, 1)
+	if plan.Restore {
+		st.Message = "Creating a restore point"
+		st.save()
+		go func() {
+			note, err := sysx.RestorePoint(plan.EnableProtection)
+			restore <- restored{note, err}
+		}()
+	}
 	d := scanAll(nil, true)
 	ops := w.buildOps(&plan, d)
 	st.Total = len(ops)
@@ -232,9 +247,8 @@ func runWorker(planPath string) int {
 	st.save()
 
 	if plan.Restore {
-		st.Message = "Creating a restore point"
-		st.save()
-		note, err := sysx.RestorePoint(plan.EnableProtection)
+		r := <-restore
+		note, err := r.note, r.err
 		st.Step++
 		if err != nil {
 			st.Restore = "failed"
@@ -243,6 +257,9 @@ func runWorker(planPath string) int {
 				st.RestoreNote = err.Error()
 			}
 			logf("Restore point not created: %v", err)
+		} else if note != "" {
+			st.Restore, st.RestoreNote = "kept", note
+			logf("Restore point from %s kept", note)
 		} else {
 			st.Restore = "created"
 			logf("Restore point created")
@@ -275,7 +292,7 @@ func runWorker(planPath string) int {
 	recordApplied(&plan, d2, d2.Ctx)
 	state, msg := "done", fmt.Sprintf("%d changed", st.Changed)
 	if st.Failed > 0 {
-		msg += fmt.Sprintf(", %d could not be changed", st.Failed)
+		msg = fmt.Sprintf("%d changed, %d could not be changed", st.Changed, st.Failed)
 	}
 	logf("---- Run %s finished: %s", plan.ID, msg)
 	finish(state, msg)
@@ -352,7 +369,7 @@ func runUndoWorker(id string) int {
 	clearApplied()
 	msg := fmt.Sprintf("%d restored", st.Changed)
 	if st.Failed > 0 {
-		msg += fmt.Sprintf(", %d could not be restored", st.Failed)
+		msg = fmt.Sprintf("%d restored, %d could not be restored", st.Changed, st.Failed)
 	}
 	finish("done", msg)
 	return 0
@@ -402,7 +419,7 @@ func runUndoTweaks(planPath string) int {
 	logf("---- Undo %s: %d tweaks, %d recorded changes", plan.ID, len(plan.UndoTweaks), len(mine))
 	failed := undoEntries(st, mine, restartIdents(d))
 	if err := writeJournal(append(rest, failed...)); err != nil {
-		st.Errors = append(st.Errors, "Could not update the undo journal: "+err.Error())
+		st.Errors = append(st.Errors, fmt.Sprintf("Could not update the undo journal: %v", err))
 	}
 	forgetTweaks(plan.UndoTweaks)
 	msg := fmt.Sprintf("%d restored", st.Changed)

@@ -1,4 +1,4 @@
-/* Legend Setup. Same look as the apps: Windows 11 greys, Segoe UI, one red accent. */
+/* Legend Setup. Same greys and red as the apps. */
 :root {
   --bg: #202020; --panel: #2b2b2b; --line: rgba(255, 255, 255, .07); --line-2: rgba(255, 255, 255, .11);
   --ink: #f3f3f3; --ink2: #c4c4c4; --ink3: #9a9a9a;
@@ -16,7 +16,7 @@ body { display: flex; flex-direction: column; background: var(--bg); color: var(
 .small { font-size: 12px; color: var(--ink3); }
 
 .head { display: flex; gap: 16px; align-items: center; padding: 28px 36px 18px; }
-.logo { width: 56px; height: 56px; border-radius: 10px; image-rendering: pixelated; }
+.logo { width: 48px; height: 48px; border-radius: 6px; image-rendering: pixelated; }
 h1 { margin: 0; font: 600 24px/1.2 var(--display); }
 .head p { margin: 2px 0 0; }
 main { flex: 1; overflow: auto; padding: 4px 36px 20px; }
@@ -24,8 +24,7 @@ h2 { margin: 18px 0 8px; font: 600 14px var(--ui); }
 h2:first-child { margin-top: 4px; }
 .lead { margin: 4px 0 14px; font-size: 15px; color: var(--ink); }
 .facts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
-.facts li { position: relative; padding-left: 22px; color: var(--ink2); }
-.facts li::before { content: ""; position: absolute; left: 2px; top: 6px; width: 5px; height: 9px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.facts li { color: var(--ink2); }
 
 /* Choices */
 .choice { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; margin-bottom: 8px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); }
@@ -68,3 +67,10 @@ button.primary { background: #c74435; border-color: transparent; color: #fff; fo
 button.primary:hover { background: #d24c3c; }
 button.primary:active { background: var(--accent-lo); }
 button:disabled { opacity: .45; }
+
+/* Language */
+.lang-row { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; color: var(--ink2); }
+.lang-row select { height: 32px; min-width: 190px; padding: 0 10px; font: 400 13px var(--ui); color: var(--ink); background: rgba(255, 255, 255, .05);
+  border: 1px solid rgba(255, 255, 255, .08); border-bottom-color: rgba(255, 255, 255, .4); border-radius: 4px; }
+.lang-row select option { background: var(--panel); color: var(--ink); }
+html[dir="rtl"] .sub-check { margin: -2px 30px 10px 0; }

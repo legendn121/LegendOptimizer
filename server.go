@@ -42,6 +42,12 @@ type Server struct {
 	busy         int
 	windowClosed bool
 	quit         chan struct{}
+
+	keepFlag   bool // started with --keep or --no-window
+	quitOnce   sync.Once
+	gm         *GameMode
+	tray       *Tray
+	toldHealth bool // the checkup notification was shown this session
 }
 
 func randomHex(n int) string {
@@ -131,6 +137,8 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("/api/run", s.api("GET", false, s.hRun))
 	mux.HandleFunc("/api/log", s.api("GET", false, s.hLog))
 	mux.HandleFunc("/api/open", s.api("POST", true, s.hOpen))
+	mux.HandleFunc("/api/open-apps", s.api("GET", false, s.hOpenApps))
+	mux.HandleFunc("/api/close-apps", s.api("POST", true, s.hCloseApps))
 	mux.HandleFunc("/api/restart", s.api("POST", true, s.hRestart))
 	mux.HandleFunc("/api/restart-cancel", s.api("POST", true, s.hRestartCancel))
 	mux.HandleFunc("/api/ping", s.api("POST", true, s.hPing))
@@ -142,9 +150,20 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("/api/apps", s.api("GET", false, s.hApps))
 	mux.HandleFunc("/api/apps/install", s.api("POST", true, s.hAppsInstall))
 	mux.HandleFunc("/api/bye", s.api("POST", false, s.hBye))
+	both := func(fn http.HandlerFunc) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == "POST" {
+				s.api("POST", true, fn)(w, r)
+				return
+			}
+			s.api("GET", false, fn)(w, r)
+		}
+	}
+	mux.HandleFunc("/api/gamemode", both(s.hGameMode))
+	mux.HandleFunc("/api/background", both(s.hBackground))
 	mux.HandleFunc("/api/quit", s.api("POST", true, func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, map[string]bool{"ok": true})
-		go func() { time.Sleep(200 * time.Millisecond); close(s.quit) }()
+		go func() { time.Sleep(200 * time.Millisecond); s.stop() }()
 	}))
 	return mux
 }
@@ -169,6 +188,11 @@ func (s *Server) hState(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) hScan(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, 200, s.scanNow().Result)
+}
+
+// scanNow reads the whole PC, scores it, and keeps the result.
+func (s *Server) scanNow() *ScanData {
 	s.scanMu.Lock()
 	defer s.scanMu.Unlock()
 	t0 := time.Now()
@@ -178,12 +202,18 @@ func (s *Server) hScan(w http.ResponseWriter, r *http.Request) {
 	d.Result.Demo = isDemo()
 	if d.Result.ProcsOK || d.Result.TotalMB > 0 {
 		d.Result.Baseline = recordBaseline(d.Result.UsedMB)
+		d.Result.Checkup = recordCheckup(checkInputFrom(d.Result), time.Now())
 	}
 	s.mu.Lock()
 	s.data = d
+	first := !s.toldHealth && s.tray != nil
+	s.toldHealth = true
 	s.mu.Unlock()
 	diagScan(d.Result, time.Since(t0), s.browser)
-	writeJSON(w, 200, d.Result)
+	if c := d.Result.Checkup; first && c != nil && prefBool("healthNotify", true) {
+		s.trayNotify(healthTitle(c), checkupLine(c, checkInputFrom(d.Result)))
+	}
+	return d
 }
 
 type applyReq struct {
@@ -249,7 +279,7 @@ func (s *Server) hApply(w http.ResponseWriter, r *http.Request) {
 		Tweaks: req.Tweaks, Startup: req.Startup, Services: req.Services, DNS: req.DNS, Sites: req.Sites, Label: req.Label}
 	planPath := dataPath("plans", id+".json")
 	if err := writeJSONAtomic(planPath, plan); err != nil {
-		writeJSON(w, 500, map[string]any{"ok": false, "message": "Could not save the plan: " + err.Error()})
+		writeJSON(w, 500, map[string]any{"ok": false, "message": fmt.Sprintf("Could not save the plan: %v", err)})
 		return
 	}
 	s.startRun(w, id, "apply", []string{"--worker", planPath}, "Waiting for Windows to ask for permission")
@@ -284,7 +314,7 @@ func (s *Server) hUndoTweaks(w http.ResponseWriter, r *http.Request) {
 	plan := Plan{ID: id, Created: time.Now().Format(time.RFC3339), UndoTweaks: req.Tweaks}
 	planPath := dataPath("plans", id+".json")
 	if err := writeJSONAtomic(planPath, plan); err != nil {
-		writeJSON(w, 500, map[string]any{"ok": false, "message": "Could not save the plan: " + err.Error()})
+		writeJSON(w, 500, map[string]any{"ok": false, "message": fmt.Sprintf("Could not save the plan: %v", err)})
 		return
 	}
 	s.startRun(w, id, "undo", []string{"--undo-tweaks", planPath}, "Waiting for Windows to ask for permission")
@@ -297,7 +327,7 @@ func (s *Server) hHealth(w http.ResponseWriter, r *http.Request) {
 func (s *Server) hHistory(w http.ResponseWriter, r *http.Request) {
 	out, err := sysx.UpdateHistory()
 	if err != nil {
-		writeJSON(w, 200, map[string]any{"ok": false, "message": "Windows Update did not answer: " + err.Error()})
+		writeJSON(w, 200, map[string]any{"ok": false, "message": fmt.Sprintf("Windows Update did not answer: %v", err)})
 		return
 	}
 	list, err := parseUpdateHistory(out)
@@ -365,7 +395,7 @@ func (s *Server) startRun(w http.ResponseWriter, id, kind string, args []string,
 		if errors.Is(err, errDeclined) {
 			st.Message = "Windows asked for permission and it was declined. Nothing was changed."
 		} else {
-			st.Message = "Could not start the helper: " + err.Error()
+			st.Message = fmt.Sprintf("Could not start the helper: %v", err)
 		}
 		st.save()
 		writeJSON(w, 200, map[string]any{"ok": false, "declined": errors.Is(err, errDeclined), "message": st.Message})
@@ -472,10 +502,11 @@ func (s *Server) watch() {
 		case <-s.quit:
 			return
 		case <-tick.C:
+			s.mu.Lock()
 			if s.keep {
+				s.mu.Unlock()
 				continue
 			}
-			s.mu.Lock()
 			idle := s.busy == 0
 			lp, bye, closed := s.lastPing, s.byeAt, s.windowClosed
 			s.mu.Unlock()

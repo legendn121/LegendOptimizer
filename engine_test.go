@@ -421,7 +421,7 @@ func TestFailedChangeIsVoided(t *testing.T) {
 }
 
 func TestSites(t *testing.T) {
-	got := cleanSites([]string{" HTTPS://WWW.Example.com/path?x ", "example.com", "sub.thing.org", "login.microsoft.com", "bad_name", "claude.ai", "localhost", "a.b"})
+	got := cleanSites([]string{" HTTPS://WWW.Example.com/path?x ", "example.com", "sub.thing.org", "login.microsoft.com", "bad_name", "localhost", "a.b"})
 	if strings.Join(got, ",") != "example.com,sub.thing.org" {
 		t.Errorf("clean: %v", got)
 	}

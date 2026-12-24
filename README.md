@@ -1,60 +1,52 @@
 # Legend Optimizer
 
-A free tune-up tool for Windows 11 that looks and feels like part of Windows. It shows what is using your memory, lets you switch off background stuff you don't need, and installs your apps in one click.
+Windows 11 tweaks, a memory overview and a bulk app installer in one small program. Everything it changes is written down first, so it can be put back.
 
-Made by Legend. Questions or bugs: LegendN121121@gmail.com, or open an issue here.
+[Download the latest release](../../releases/latest). `Legend Optimizer Setup.exe` installs it for your account, without admin rights. `Legend Optimizer.exe` is the same app without an installer.
 
-## Download
+To run it without downloading anything by hand, paste this into PowerShell:
 
-Grab **Legend Optimizer Setup.exe** from the [Releases](../../releases) page and run it. It installs just for you (no admin needed), adds shortcuts, and shows up in Windows Settings under Apps so you can remove it any time.
+```powershell
+irm https://raw.githubusercontent.com/legendn121/legendoptimizer/main/run.ps1 | iex
+```
 
-If you'd rather not install anything, download **Legend Optimizer.exe** from the same page and just double-click it.
+[run.ps1](run.ps1) gets the newest release, checks its SHA-256 against the one GitHub lists, and starts it.
 
-## What it does
+Windows may say "Windows protected your PC" the first time, because the program isn't signed. Click "More info", then "Run anyway".
 
-- **Overview**: what your RAM is being used by right now, and a plan to get your idle memory down.
-- **Tweaks**: 125 Windows settings you can turn off or on, each one explained in plain words. How much any of them helps depends on your PC.
-- **Startup, Services, Processes**: see what starts with Windows and what runs in the background.
-- **Health and Updates**: quick checks on your PC and Windows Update.
-- **Apps**: tick the apps you want (Steam, Prism Launcher, CurseForge, Modrinth, Discord, OBS, Brave, LibreOffice, Bitwarden and more) and install them all at once with winget, straight from their official sources. "Update all" updates the ones you already have.
-- **Undo and log**: every change is written down first, so you can put everything back.
+## What's in it
 
-## What it never does
+- A health score for your PC that is saved each time, so you can see if it got better or worse
+- What your RAM is used by, and a button to close what you don't need right now
+- 125 Windows settings you can turn on or off. The simple view groups the recommended ones into four choices
+- Game mode: closes the programs you pick and switches the power plan when a game starts, then puts both back
+- Startup apps, background services, processes, temperatures and Windows Update
+- Installing and updating apps through winget
+- DNS, blocked websites and the usual repair commands
+- English, العربية, Español, Français, Português, Deutsch and Türkçe
 
-- It never deletes or uninstalls anything.
-- It never turns off Windows Defender, the Microsoft Store, audio or Xbox services, and never touches NVIDIA or other driver settings.
-- It never stops Windows Update from installing updates. A few optional tweaks change when it restarts or skip driver updates, and each one says so.
-- It never changes RAM speed and never overclocks anything.
-- Nothing changes until you press Optimize, and it shows you every change first. A restore point is made before applying, if you leave that box ticked.
+How much the tweaks help depends on your PC. Some do nothing you would notice.
 
-## Privacy and terms
+## What it won't do
 
-The app collects nothing about you and sends nothing to me. See [PRIVACY.md](PRIVACY.md), [TERMS.md](TERMS.md) and [THIRD-PARTY.md](THIRD-PARTY.md). The same summary is in the app under About.
+It doesn't delete or uninstall anything, overclock, or touch GPU drivers, Defender, the Store, audio or Xbox services. It doesn't block Windows updates, though a few optional tweaks change when Windows restarts for them or skip driver updates.
 
-## Get told about updates
+Before anything is applied you get a list of the exact changes. A restore point is made first unless you untick it.
 
-On this page, click **Watch**, then **Custom**, tick **Releases** and press **Apply**. GitHub emails you when a new version comes out. To stop, do the same and pick **Participating and @mentions**.
+## Building
 
-## If Windows blocks it
-
-Windows may show "Windows protected your PC" because the app is new and not signed. Click "More info", then "Run anyway". The full code is right here if you want to check it first.
-
-## Themes
-
-Six looks (Dark, Light, Black, Slate, Mocha and Forest) and eight accent colours. Click Theme at the bottom of the sidebar.
-
-## Build it yourself
-
-Needs Go 1.24 or newer.
+Go 1.24 or newer:
 
 ```
 GOOS=windows GOARCH=amd64 go build -ldflags "-s -w -H windowsgui" -o "Legend Optimizer.exe" .
 ```
 
-The installer lives in `setup/`. It embeds the built app, so build the app first. `setup/build_all.py` shows the full steps used for the releases.
+`python3 setup/build.py` builds the app and its installer into `dist/`. It also needs LLVM for the icon and version info.
 
-Run `go run . --no-window` on any system to try the interface with demo data.
+`go run . --no-window` works on any system and uses made-up data, which is handy for working on the interface.
 
-## License
+Translations are in `ui/locales`, one file per language with the same ids as `en.js`. Fixes are welcome.
 
-MIT. Free, with no ads and nothing to pay.
+MIT License. See also the [privacy policy](PRIVACY.md), the [terms](TERMS.md) and the [third-party list](THIRD-PARTY.md).
+
+Questions or bugs: open an issue, or LegendN121121@gmail.com.

@@ -1,6 +1,6 @@
 # Third-party code and services
 
-Last checked: December 22, 2026
+Last checked: December 24, 2026
 
 ## Code
 
@@ -14,7 +14,7 @@ Legend Optimizer is written in Go and uses only Go's standard library. There are
 
 ## Services you can choose
 
-- **DNS providers**: Cloudflare (1.1.1.1), Google (8.8.8.8) and Quad9 (9.9.9.9). Only used if you pick one.
+- **DNS providers**: Cloudflare (1.1.1.1), Google (8.8.8.8), Quad9 (9.9.9.9) and AdGuard (94.140.14.14). Only used if you pick one.
 - **App publishers** on the Apps page, through winget.
 
 ## Pictures and fonts

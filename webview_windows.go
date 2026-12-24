@@ -26,27 +26,27 @@ var (
 	wvDwm      = syscall.NewLazyDLL("dwmapi.dll")
 	wvShcore   = syscall.NewLazyDLL("shcore.dll")
 
-	pwRegisterClassEx   = wvUser32.NewProc("RegisterClassExW")
-	pwCreateWindowEx    = wvUser32.NewProc("CreateWindowExW")
-	pwDefWindowProc     = wvUser32.NewProc("DefWindowProcW")
-	pwGetMessage        = wvUser32.NewProc("GetMessageW")
-	pwTranslateMessage  = wvUser32.NewProc("TranslateMessage")
-	pwDispatchMessage   = wvUser32.NewProc("DispatchMessageW")
-	pwPostQuitMessage   = wvUser32.NewProc("PostQuitMessage")
-	pwShowWindow        = wvUser32.NewProc("ShowWindow")
-	pwUpdateWindow      = wvUser32.NewProc("UpdateWindow")
-	pwGetClientRect     = wvUser32.NewProc("GetClientRect")
-	pwLoadIcon          = wvUser32.NewProc("LoadIconW")
-	pwLoadCursor        = wvUser32.NewProc("LoadCursorW")
-	pwSetForeground     = wvUser32.NewProc("SetForegroundWindow")
-	pwGetDpiForSystem   = wvUser32.NewProc("GetDpiForSystem")
-	pwSetDpiAwareCtx    = wvUser32.NewProc("SetProcessDpiAwarenessContext")
-	pwSystemParamsInfo  = wvUser32.NewProc("SystemParametersInfoW")
-	pwCreateSolidBrush  = syscall.NewLazyDLL("gdi32.dll").NewProc("CreateSolidBrush")
-	pwGetModuleHandle   = wvKernel32.NewProc("GetModuleHandleW")
-	pwCoInitializeEx    = wvOle32.NewProc("CoInitializeEx")
-	pwDwmSetWindowAttr  = wvDwm.NewProc("DwmSetWindowAttribute")
-	_                   = wvShcore
+	pwRegisterClassEx  = wvUser32.NewProc("RegisterClassExW")
+	pwCreateWindowEx   = wvUser32.NewProc("CreateWindowExW")
+	pwDefWindowProc    = wvUser32.NewProc("DefWindowProcW")
+	pwGetMessage       = wvUser32.NewProc("GetMessageW")
+	pwTranslateMessage = wvUser32.NewProc("TranslateMessage")
+	pwDispatchMessage  = wvUser32.NewProc("DispatchMessageW")
+	pwPostQuitMessage  = wvUser32.NewProc("PostQuitMessage")
+	pwShowWindow       = wvUser32.NewProc("ShowWindow")
+	pwUpdateWindow     = wvUser32.NewProc("UpdateWindow")
+	pwGetClientRect    = wvUser32.NewProc("GetClientRect")
+	pwLoadIcon         = wvUser32.NewProc("LoadIconW")
+	pwLoadCursor       = wvUser32.NewProc("LoadCursorW")
+	pwSetForeground    = wvUser32.NewProc("SetForegroundWindow")
+	pwGetDpiForSystem  = wvUser32.NewProc("GetDpiForSystem")
+	pwSetDpiAwareCtx   = wvUser32.NewProc("SetProcessDpiAwarenessContext")
+	pwSystemParamsInfo = wvUser32.NewProc("SystemParametersInfoW")
+	pwCreateSolidBrush = syscall.NewLazyDLL("gdi32.dll").NewProc("CreateSolidBrush")
+	pwGetModuleHandle  = wvKernel32.NewProc("GetModuleHandleW")
+	pwCoInitializeEx   = wvOle32.NewProc("CoInitializeEx")
+	pwDwmSetWindowAttr = wvDwm.NewProc("DwmSetWindowAttribute")
+	_                  = wvShcore
 )
 
 type wvRect struct{ Left, Top, Right, Bottom int32 }
@@ -330,8 +330,8 @@ func wvRun(dll, title, dataFolder, url string, w, h int, ready chan error) error
 			pwPostQuitMessage.Call(0)
 			return
 		}
-		comCall(env, 1)                                // AddRef
-		comCall(env, 3, hwnd, controllerHandler)       // CreateCoreWebView2Controller
+		comCall(env, 1)                          // AddRef
+		comCall(env, 3, hwnd, controllerHandler) // CreateCoreWebView2Controller
 	})
 
 	r, _, _ := create.Call(1, 0, uintptr(unsafe.Pointer(udf)), 0, envHandler)

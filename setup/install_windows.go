@@ -150,11 +150,11 @@ func install(o Options, demo bool) error {
 		} else {
 			_ = hidden("reg", "delete", runKey, "/v", cfg.Key, "/f").Run()
 		}
-		if !presenceHasProfiles() {
-			if err := writeFirstRun(o); err != nil {
-				return fmt.Errorf("could not save your profile choice: %v", err)
-			}
+		if err := writeFirstRun(o, !presenceHasProfiles()); err != nil {
+			return fmt.Errorf("could not save your profile choice: %v", err)
 		}
+	} else if err := saveOptimizerLang(o.Lang); err != nil {
+		return fmt.Errorf("could not save the language: %v", err)
 	}
 	prog.set("Done")
 	return nil

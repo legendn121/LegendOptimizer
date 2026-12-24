@@ -27,10 +27,10 @@ func main() {
 	runUI(args)
 }
 
-const appVersion = "1.2.0"
+const appVersion = "1.3.0"
 
 func runUI(args []string) {
-	port, token, noWindow, keep := 0, "", false, false
+	port, token, noWindow, keep, trayMode := 0, "", false, false, false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--port":
@@ -47,9 +47,15 @@ func runUI(args []string) {
 			noWindow = true
 		case "--keep":
 			keep = true
+		case "--tray":
+			trayMode = true // started with Windows: just the tray icon, no window
 		}
 	}
 	if !acquireSingleInstance() {
+		// Already running, maybe in the tray: open a window onto it.
+		if trayMode || openExisting() {
+			return
+		}
 		showMessage("Legend Optimizer", "Legend Optimizer is already open.")
 		return
 	}
@@ -64,8 +70,28 @@ func runUI(args []string) {
 		showMessage("Legend Optimizer", "Could not start: "+err.Error())
 		return
 	}
-	s := &Server{token: token, port: ln.Addr().(*net.TCPAddr).Port, keep: keep || noWindow, started: time.Now(), quit: make(chan struct{})}
+	s := &Server{token: token, port: ln.Addr().(*net.TCPAddr).Port, keep: keep || noWindow, keepFlag: keep || noWindow, started: time.Now(), quit: make(chan struct{})}
+	setLang(uiFS, prefString("lang"))
+	s.gm = newGameMode(newGameSys(), readGameModeConfig())
+	s.gm.notify = s.trayNotify
 	go func() { _ = http.Serve(ln, s.routes()) }()
+	writeInstance(s.port, token)
+	defer os.Remove(dataPath("instance.json"))
+	if trayMode || prefBool("tray", true) {
+		s.startTray()
+	}
+	s.keep = s.keep || s.tray != nil
+	go s.gm.Run(s.quit)
+	defer func() {
+		s.gm.Stop() // put back what game mode closed, and the power plan
+		s.stopTray()
+	}()
+	if trayMode {
+		// Started with Windows: let sign-in settle, then check the PC quietly.
+		go func() { time.Sleep(45 * time.Second); s.backgroundCheck(false) }()
+		s.watch()
+		return
+	}
 
 	url := fmt.Sprintf("http://127.0.0.1:%d/?t=%s", s.port, token)
 	if noWindow {
@@ -82,7 +108,12 @@ func runUI(args []string) {
 				<-gone
 				s.mu.Lock()
 				s.windowClosed = time.Since(s.started) > 5*time.Second
+				hint := s.tray != nil && !prefBool("trayHinted", false)
 				s.mu.Unlock()
+				if hint {
+					savePref("trayHinted", true)
+					s.trayNotify(tr("Legend Optimizer is still running"), tr("Game mode and the health check keep working. Right-click this icon to open it or quit."))
+				}
 			}()
 		}
 	}

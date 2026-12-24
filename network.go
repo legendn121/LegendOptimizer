@@ -172,7 +172,7 @@ var siteRe = regexp.MustCompile(`^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-
 var protectedSiteSuffixes = []string{
 	"microsoft.com", "microsoftonline.com", "windows.com", "windows.net", "windowsupdate.com", "live.com",
 	"msftncsi.com", "msftconnecttest.com", "xboxlive.com", "xbox.com", "office.com", "office.net", "skype.com",
-	"msn.com", "bing.com", "akadns.net", "akamaiedge.net", "digicert.com", "anthropic.com", "claude.ai", "claude.com",
+	"msn.com", "bing.com", "akadns.net", "akamaiedge.net", "digicert.com",
 	"nvidia.com", "localhost",
 }
 
