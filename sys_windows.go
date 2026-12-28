@@ -229,10 +229,26 @@ func (winSys) RegNames(h Hive, path string) []string {
 	return out
 }
 
+var pGetSystemDirectoryW = kernel32.NewProc("GetSystemDirectoryW")
+
+// sysTool gives the full path of a tool that comes with Windows, so a program
+// with the same name somewhere else is never started in its place.
+func sysTool(name string) string {
+	var buf [260]uint16
+	n, _, _ := pGetSystemDirectoryW.Call(uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)))
+	if n > 0 && int(n) < len(buf) {
+		p := syscall.UTF16ToString(buf[:n]) + `\` + name
+		if _, err := os.Stat(p); err == nil {
+			return p
+		}
+	}
+	return name[strings.LastIndex(name, `\`)+1:]
+}
+
 func runCmd(timeout time.Duration, name string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := exec.CommandContext(ctx, sysTool(name), args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	return cmd.CombinedOutput()
 }
@@ -241,7 +257,7 @@ func runCmd(timeout time.Duration, name string, args ...string) ([]byte, error) 
 func runPS(script string, timeout time.Duration) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-Command", script)
+	cmd := exec.CommandContext(ctx, sysTool(`WindowsPowerShell\v1.0\powershell.exe`), "-NoProfile", "-NonInteractive", "-Command", script)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr

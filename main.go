@@ -27,7 +27,7 @@ func main() {
 	runUI(args)
 }
 
-const appVersion = "1.3.0"
+const appVersion = "1.3.1"
 
 func runUI(args []string) {
 	port, token, noWindow, keep, trayMode := 0, "", false, false, false
@@ -74,14 +74,18 @@ func runUI(args []string) {
 	setLang(uiFS, prefString("lang"))
 	s.gm = newGameMode(newGameSys(), readGameModeConfig())
 	s.gm.notify = s.trayNotify
+	s.gm.statePath = userPath("game-mode.json")
 	go func() { _ = http.Serve(ln, s.routes()) }()
 	writeInstance(s.port, token)
-	defer os.Remove(dataPath("instance.json"))
+	defer os.Remove(instancePath())
 	if trayMode || prefBool("tray", true) {
 		s.startTray()
 	}
 	s.keep = s.keep || s.tray != nil
-	go s.gm.Run(s.quit)
+	go func() {
+		s.gm.Recover()
+		s.gm.Run(s.quit)
+	}()
 	defer func() {
 		s.gm.Stop() // put back what game mode closed, and the power plan
 		s.stopTray()

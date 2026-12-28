@@ -313,12 +313,15 @@ func restartIdents(d *ScanData) map[string]bool {
 }
 
 // undoEntries restores records newest first. It returns those that failed.
-func undoEntries(st *RunStatus, entries []JEntry, restart map[string]bool) []JEntry {
+func undoEntries(st *RunStatus, entries []JEntry, restart map[string]bool, guard *undoGuard) []JEntry {
 	var failed []JEntry
 	for i := len(entries) - 1; i >= 0; i-- {
 		e := entries[i]
 		st.Message = e.describe()
-		err := undoEntry(e)
+		err := guard.check(e)
+		if err == nil {
+			err = undoEntry(e)
+		}
 		st.Step++
 		if err != nil {
 			st.Failed++
@@ -356,7 +359,7 @@ func runUndoWorker(id string) int {
 	st.save()
 	logf("---- Undo %s: %d recorded changes", id, len(entries))
 	d := scanAll(nil, true)
-	failed := undoEntries(st, entries, restartIdents(d))
+	failed := undoEntries(st, entries, restartIdents(d), newUndoGuard(d))
 
 	// Keep a record of what was undone, and keep only what still needs undoing.
 	jp := dataPath("journal.jsonl")
@@ -417,7 +420,7 @@ func runUndoTweaks(planPath string) int {
 	st.Total = len(mine)
 	st.save()
 	logf("---- Undo %s: %d tweaks, %d recorded changes", plan.ID, len(plan.UndoTweaks), len(mine))
-	failed := undoEntries(st, mine, restartIdents(d))
+	failed := undoEntries(st, mine, restartIdents(d), newUndoGuard(d))
 	if err := writeJournal(append(rest, failed...)); err != nil {
 		st.Errors = append(st.Errors, fmt.Sprintf("Could not update the undo journal: %v", err))
 	}

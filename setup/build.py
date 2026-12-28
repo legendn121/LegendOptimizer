@@ -13,7 +13,7 @@ import shutil
 import subprocess
 from pathlib import Path
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 NAME = "Legend Optimizer"
 KEY = "LegendOptimizer"  # registry key and install folder
 OLD_EXES = []  # names earlier versions used

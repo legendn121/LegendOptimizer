@@ -12,12 +12,16 @@ import (
 // address and with it the browser storage changes on every launch.
 var prefsMu sync.Mutex
 
-func prefsPath() string {
+func prefsPath() string { return userPath("prefs.json") }
+
+// userPath is for files that belong to one Windows account. Other accounts on
+// the same PC can't read them.
+func userPath(name string) string {
 	base := os.Getenv("LocalAppData")
 	if base == "" {
 		base = os.TempDir()
 	}
-	return filepath.Join(base, "PC-Optimizer", "prefs.json")
+	return filepath.Join(base, "PC-Optimizer", name)
 }
 
 func readPrefs() map[string]json.RawMessage {

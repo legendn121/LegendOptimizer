@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 )
@@ -43,16 +44,21 @@ type instanceInfo struct {
 	Token string `json:"token"`
 }
 
+// instancePath holds the address and key of the copy that is running. It is
+// kept with the account's own files so nobody else on this PC can use the key.
+func instancePath() string { return userPath("instance.json") }
+
 func writeInstance(port int, token string) {
 	b, _ := json.Marshal(instanceInfo{port, token})
-	_ = os.MkdirAll(sysx.DataDir(), 0o755)
-	_ = os.WriteFile(dataPath("instance.json"), b, 0o600)
+	_ = os.MkdirAll(filepath.Dir(instancePath()), 0o755)
+	_ = os.WriteFile(instancePath(), b, 0o600)
+	_ = os.Remove(dataPath("instance.json")) // where 1.3.0 and older kept it
 }
 
 // openExisting opens a window onto the copy that is already running.
 func openExisting() bool {
 	var in instanceInfo
-	b, err := os.ReadFile(dataPath("instance.json"))
+	b, err := os.ReadFile(instancePath())
 	if err != nil || json.Unmarshal(b, &in) != nil || in.Port == 0 {
 		return false
 	}

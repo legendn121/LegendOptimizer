@@ -1,6 +1,6 @@
 # Privacy policy for Legend Optimizer
 
-Last updated: December 24, 2026
+Last updated: December 28, 2026
 
 Legend Optimizer is a free Windows app made by Legend, one person, not a company. This page explains what it does with your information. Short version: it collects nothing about you and sends nothing to me.
 
@@ -19,7 +19,7 @@ You can delete these folders whenever you want. If you delete the undo history, 
 
 ## In the background
 
-If you leave the tray option on, the app keeps running next to the clock after you close the window. While game mode is on, it looks at the names and window titles of running programs every few seconds, only to notice when a game starts or stops. None of it is saved or sent. You can turn the tray, start with Windows and game mode off at any time.
+If you leave the tray option on, the app keeps running next to the clock after you close the window. While game mode is on, it looks at the names and window titles of running programs every few seconds, only to notice when a game starts or stops. None of it is sent. While a game runs, the game, the apps it closed and your old power plan are noted in `%LocalAppData%\PC-Optimizer`, so they can be put back if the app stops half way. The note is removed after. You can turn the tray, start with Windows and game mode off at any time.
 
 ## When the app goes online
 

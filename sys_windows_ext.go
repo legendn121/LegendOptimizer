@@ -212,7 +212,7 @@ var ipRe = regexp.MustCompile(`^[0-9a-fA-F:.]+$`)
 // netsh needs the adapter name in quotes exactly as written, so the command
 // line is passed as is rather than re-quoted.
 func netsh(args string) error {
-	ctx := exec.Command("netsh.exe")
+	ctx := exec.Command(sysTool("netsh.exe"))
 	ctx.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow, CmdLine: "netsh.exe " + args}
 	var out bytes.Buffer
 	ctx.Stdout, ctx.Stderr = &out, &out

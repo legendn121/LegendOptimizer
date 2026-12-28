@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -133,4 +135,74 @@ func TestCheckupNamesTheProblem(t *testing.T) {
 	if !found {
 		t.Errorf("reasons: %+v", c.Reasons)
 	}
+}
+
+// The app is killed while a game runs. The next start has to sort it out.
+func TestGameModeRecover(t *testing.T) {
+	cfg := GameModeConfig{On: true, Close: []string{"opera.exe"}, Power: true, Reopen: true}
+	game := gmProc{9, "javaw.exe", "Minecraft 1.21.11"}
+	begin := func(t *testing.T) (*testGameSys, string) {
+		ts := &testGameSys{plan: balancedGUID, procs: []gmProc{{1, "opera.exe", "YouTube"}, game}}
+		g := newGameMode(ts, cfg)
+		g.statePath = filepath.Join(t.TempDir(), "game-mode.json")
+		g.Tick()
+		if ts.plan != highPerfGUID || len(ts.closed) != 1 {
+			t.Fatalf("did not start: %+v", ts)
+		}
+		if _, err := os.Stat(g.statePath); err != nil {
+			t.Fatal("no note was kept")
+		}
+		return ts, g.statePath // g is dropped here, like a killed app
+	}
+	again := func(ts *testGameSys, path string) *GameMode {
+		g := newGameMode(ts, cfg)
+		g.statePath = path
+		g.Recover()
+		return g
+	}
+	gone := func(t *testing.T, path string) {
+		if _, err := os.Stat(path); !os.IsNotExist(err) {
+			t.Error("the note was not removed")
+		}
+	}
+
+	t.Run("game over", func(t *testing.T) {
+		ts, p := begin(t)
+		ts.procs = nil
+		g := again(ts, p)
+		if ts.plan != balancedGUID || len(ts.started) != 0 || g.Status().Playing != "" {
+			t.Errorf("plan %s started %v status %+v", ts.plan, ts.started, g.Status())
+		}
+		gone(t, p)
+	})
+	t.Run("still playing", func(t *testing.T) {
+		ts, p := begin(t)
+		g := again(ts, p)
+		if g.Status().Playing != "Minecraft" || ts.plan != highPerfGUID {
+			t.Fatalf("did not carry on: %+v", g.Status())
+		}
+		ts.procs = nil
+		g.Tick()
+		g.Tick()
+		if ts.plan != balancedGUID || len(ts.started) != 1 {
+			t.Errorf("plan %s started %v", ts.plan, ts.started)
+		}
+		gone(t, p)
+	})
+	t.Run("plan changed by hand since", func(t *testing.T) {
+		ts, p := begin(t)
+		ts.procs, ts.plan = nil, "a1841308-3541-4fab-bc81-f71556f20b4a"
+		again(ts, p)
+		if ts.plan != "a1841308-3541-4fab-bc81-f71556f20b4a" {
+			t.Errorf("your own choice was overwritten with %s", ts.plan)
+		}
+		gone(t, p)
+	})
+	t.Run("damaged note", func(t *testing.T) {
+		ts, p := begin(t)
+		ts.procs = nil
+		_ = os.WriteFile(p, make([]byte, 40), 0o644)
+		again(ts, p)
+		gone(t, p)
+	})
 }

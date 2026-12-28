@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -105,6 +106,85 @@ type GameMode struct {
 	missing  int
 	notify   func(title, text string)
 	onChange func()
+
+	statePath string // where to note what has to be put back, "" to not keep a note
+}
+
+// gmNote is what game mode has to put back, kept in a file while a game runs.
+// If the app or the PC stops half way, the next start reads it.
+type gmNote struct {
+	Game     string    `json:"game"`
+	Since    time.Time `json:"since"`
+	Closed   []gmApp   `json:"closed,omitempty"`
+	PrevPlan string    `json:"prevPlan,omitempty"`
+	FastPlan string    `json:"fastPlan,omitempty"`
+}
+
+type gmApp struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
+func (g *GameMode) writeNote(n gmNote) {
+	if g.statePath != "" {
+		_ = writeJSONAtomic(g.statePath, n)
+	}
+}
+
+func (g *GameMode) dropNote() {
+	if g.statePath != "" {
+		_ = os.Remove(g.statePath)
+	}
+}
+
+// Recover deals with a note left by a copy that never got to put things back.
+// If the game is still running, game mode carries on from there. If not, the
+// old power plan comes back, unless you picked another one in the meantime.
+func (g *GameMode) Recover() {
+	if g.statePath == "" {
+		return
+	}
+	b, err := os.ReadFile(g.statePath)
+	if err != nil {
+		return
+	}
+	var n gmNote
+	if json.Unmarshal(b, &n) != nil {
+		g.dropNote()
+		return
+	}
+	active, activeName := g.sys.PowerActive()
+	if active != "" && !strings.EqualFold(active, n.FastPlan) {
+		n.PrevPlan = ""
+	}
+	cfg := g.Config()
+	pid := 0
+	if cfg.On {
+		pid, _ = g.findGame(g.sys.Procs(), cfg)
+	}
+	if pid == 0 {
+		// Programs closed for the game are not opened again: it may be days later.
+		n.Closed = nil
+		if n.PrevPlan == "" {
+			g.dropNote()
+			return
+		}
+	}
+	g.mu.Lock()
+	g.gamePID, g.gameName, g.since, g.prevPlan, g.closed, g.missing = pid, n.Game, n.Since, n.PrevPlan, nil, 0
+	for _, c := range n.Closed {
+		g.closed = append(g.closed, gmClosed{Name: c.Name, Path: c.Path})
+	}
+	if n.PrevPlan != "" {
+		g.fastName = activeName
+	}
+	if pid == 0 {
+		g.gamePID = -1 // so that stop runs
+	}
+	g.mu.Unlock()
+	if pid == 0 {
+		g.stop("")
+	}
 }
 
 const highPerfGUID = "8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c"
@@ -308,14 +388,29 @@ func (g *GameMode) start(pid int, name string, procs []gmProc, cfg GameModeConfi
 		}
 	}
 	prev, fastName := "", ""
+	note := gmNote{Game: name, Since: time.Now()}
+	for _, c := range closed {
+		note.Closed = append(note.Closed, gmApp{Name: c.Name, Path: c.Path})
+	}
 	if cfg.Power {
 		if fast := g.sys.PowerFast(); fast != "" {
 			cur, _ := g.sys.PowerActive()
-			if cur != "" && !strings.EqualFold(cur, fast) && g.sys.PowerSet(fast) == nil {
-				prev = cur
-				_, fastName = g.sys.PowerActive()
+			if cur != "" && !strings.EqualFold(cur, fast) {
+				note.PrevPlan, note.FastPlan = cur, fast
+				g.writeNote(note) // before the change, so it can always be put back
+				if g.sys.PowerSet(fast) == nil {
+					prev = cur
+					_, fastName = g.sys.PowerActive()
+				} else {
+					note.PrevPlan, note.FastPlan = "", ""
+				}
 			}
 		}
+	}
+	if len(note.Closed) > 0 || note.PrevPlan != "" {
+		g.writeNote(note)
+	} else {
+		g.dropNote()
 	}
 	g.mu.Lock()
 	g.gamePID, g.gameName, g.since, g.closed, g.prevPlan, g.fastName, g.missing, g.freed = pid, name, time.Now(), closed, prev, fastName, 0, 0
@@ -385,6 +480,7 @@ func (g *GameMode) stop(why string) {
 			}
 		}
 	}
+	g.dropNote()
 	parts := []string{tr("{0} closed.", name)}
 	if why != "" {
 		parts[0] = tr(why) + "."
